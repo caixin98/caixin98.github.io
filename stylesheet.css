@@ -120,6 +120,14 @@ span.highlight {
   background-color: #ffffd0;
 }
 
+.profile-photo {
+  display: block;
+  width: 110%;
+  max-width: none;
+  margin-left: -5%;
+  height: auto;
+}
+
 /* News toggle */
 .news-toggle-wrap {
   margin: 0;
@@ -133,6 +141,12 @@ span.highlight {
 @media (max-width: 600px) {
   name {
     font-size: 26px;
+  }
+
+  .profile-photo {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
   }
 }
 
