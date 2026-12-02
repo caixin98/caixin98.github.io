@@ -6,9 +6,22 @@
   <title>Xin Cai (蔡昕)</title>
 
   <meta name="author" content="Xin Cai">
-  <meta name="description" content="Xin Cai (蔡昕) — Research Scientist at Tencent Hy Multimodal Generation Team and Ph.D. candidate at MMLab, CUHK, working on video foundation models, agentic generative models and vision representation.">
+  <meta name="description" content="Xin Cai (蔡昕) — Research Scientist at Tencent Hy Multimodal Generation Team and Ph.D. candidate at MMLab, CUHK, working on video foundation models, agentic generative models, vision representation and their downstream applications.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (e) {}
+      var dark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.classList.add('js');
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;display=swap">
   <link rel="stylesheet" type="text/css" href="stylesheet.css">
   <link rel="icon" type="image/png" href="media/icon.png">
 
@@ -23,15 +36,34 @@
 </head>
 
 <body>
-  <main class="page">
+  <div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <nav class="nav" aria-label="Sections">
+    <div class="nav-inner">
+      <a class="brand" href="#top">Xin Cai</a>
+      <div class="nav-links" id="nav-links">
+        <a href="#research">Research</a>
+        <a href="#news">News</a>
+        <a href="#publications">Publications</a>
+        <a href="#experience">Experience</a>
+        <a href="#education">Education</a>
+        <a href="#services">Services</a>
+        <a href="#awards">Awards</a>
+      </div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <main class="page" id="top">
 
     <!-- Intro -->
     <header class="intro">
       <div class="intro-text">
-        <h1>Xin Cai (蔡昕)</h1>
-        <p class="role">
-          Research Scientist, <a href="https://www.tencent.com/en-us/business/tencent-hunyuan.html" target="_blank" rel="noopener">Tencent Hy Multimodal Generation Team</a>
-        </p>
+        <h1><span class="grad">Xin Cai</span> <span class="zh">蔡昕</span></h1>
         <p>
           I am currently a researcher at the
           <a href="https://www.tencent.com/en-us/business/tencent-hunyuan.html" target="_blank" rel="noopener">Tencent Hy Multimodal Generation Team</a>,
@@ -47,20 +79,59 @@
           and my B.S. in Computer Science and Technology (2020), both from the
           <a href="https://www.ucas.ac.cn/" target="_blank" rel="noopener">University of Chinese Academy of Sciences (UCAS)</a>.
         </p>
-        <p class="interests">
-          My research interests include <b>video foundation models</b>, <b>agentic generative models</b>
-          and <b>vision representation</b>.
-        </p>
         <p class="contact">
-          <a href="uploads/Cai_Xin_CV.pdf">CV</a><span class="sep">/</span><a href="https://scholar.google.com/citations?user=Uf-cuH4AAAAJ&amp;hl=en" target="_blank" rel="noopener">Google Scholar</a><span class="sep">/</span><a href="https://github.com/caixin98" target="_blank" rel="noopener">GitHub</a><span class="sep">/</span><a href="mailto:caixin@link.cuhk.edu.hk">Email</a>
-          <br>
-          <span class="note">caixin [at] link.cuhk.edu.hk</span>
+          <a class="btn btn-primary" href="uploads/Cai_Xin_CV.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>CV</a>
+          <a class="btn" href="https://scholar.google.com/citations?user=Uf-cuH4AAAAJ&amp;hl=en" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/></svg>Google Scholar</a>
+          <a class="btn" href="https://github.com/caixin98" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>GitHub</a>
+          <a class="btn" href="mailto:caixin@link.cuhk.edu.hk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</a>
         </p>
+        <p class="note">caixin [at] link.cuhk.edu.hk</p>
       </div>
       <a class="intro-photo" href="media/caixin2024.jpg">
         <img class="profile-photo" alt="Portrait of Xin Cai" src="media/caixin2024.jpg">
       </a>
     </header>
+
+    <!-- Research interests -->
+    <section id="research">
+      <h2>Research Interests</h2>
+      <div class="interest-grid">
+        <div class="interest">
+          <div class="interest-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></div>
+          <h3>Video Foundation Models</h3>
+          <ul class="chips">
+            <li>Streaming &amp; long video</li>
+            <li>Multimodal pre-training</li>
+            <li>MoE-DiT</li>
+          </ul>
+        </div>
+        <div class="interest">
+          <div class="interest-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></div>
+          <h3>Agentic Generative Models</h3>
+          <ul class="chips">
+            <li>LLM/VLM agents for visual creation</li>
+            <li>Self-refining generation</li>
+          </ul>
+        </div>
+        <div class="interest">
+          <div class="interest-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg></div>
+          <h3>Vision Representation</h3>
+          <ul class="chips">
+            <li>Unified understanding &amp; generation</li>
+            <li>Generation-friendly tokenization</li>
+          </ul>
+        </div>
+        <div class="interest">
+          <div class="interest-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><circle cx="17.5" cy="17.5" r="3.5"/></svg></div>
+          <h3>Downstream Applications</h3>
+          <ul class="chips">
+            <li>Film production</li>
+            <li>Interactive gaming</li>
+            <li>Embodied AI</li>
+          </ul>
+        </div>
+      </div>
+    </section>
 
     <!-- News -->
     <section id="news">
@@ -95,6 +166,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/twins/featured.png" alt="Twins teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">ICML 2026</span></p>
           <a class="pub-title" href="papers/twins/paper.pdf">Twins: Learn to Predict Unified Representations with Focal Loss</a>
           <p class="pub-authors">Kaixiong Gong*, <strong>Xin Cai*</strong>, Bin Lin, Hao Wang, Yunlong Lin, Mingzhe Zheng, Bohao Li, Jian-Wei Zhang&dagger;, Miles Yang, Zhao Zhong, Liefeng Bo, Xiangyu Yue</p>
           <p class="pub-venue">International Conference on Machine Learning (<strong>ICML</strong>), 2026</p>
@@ -105,6 +177,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/davae/featured.png" alt="DA-VAE teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">CVPR 2026</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2603.22125" target="_blank" rel="noopener">DA-VAE: Plug-in Latent Compression for Diffusion via Detail Alignment</a>
           <p class="pub-authors"><strong>Xin Cai</strong>, Zhiyuan You, Zhoutong Zhang, Tianfan Xue</p>
           <p class="pub-venue">IEEE/CVF Conference on Computer Vision and Pattern Recognition (<strong>CVPR</strong>), 2026</p>
@@ -115,6 +188,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/parallax/featured.png" alt="Parallax Portrait Matting teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">ECCV 2026</span></p>
           <a class="pub-title" href="parallax/paper.pdf">Parallax Portrait Matting</a>
           <p class="pub-authors"><strong>Xin Cai</strong>, Jiawen Chen, Lars Jebe, Tianfan Xue, Zhoutong Zhang</p>
           <p class="pub-venue">European Conference on Computer Vision (<strong>ECCV</strong>), 2026</p>
@@ -125,6 +199,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/lenslessface/featured.png" alt="LenslessFace teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">TIP 2026</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2406.04129" target="_blank" rel="noopener">LenslessFace: An End-to-End Optimized Lensless System for Privacy-Preserving Face Verification</a>
           <p class="pub-authors"><strong>Xin Cai</strong>, Hailong Zhang, Chenchen Wang, Wentao Liu, Jinwei Gu, Tianfan Xue</p>
           <p class="pub-venue">IEEE Transactions on Image Processing (<strong>TIP</strong>), 2026</p>
@@ -135,9 +210,10 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/phocolens/featured.png" alt="PhoCoLens teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">NeurIPS 2024</span><span class="tag tag-award">Spotlight</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2409.17996" target="_blank" rel="noopener">PhoCoLens: Photorealistic and Consistent Reconstruction in Lensless Imaging</a>
           <p class="pub-authors"><strong>Xin Cai</strong>, Zhiyuan You, Hailong Zhang, Wentao Liu, Jinwei Gu, Tianfan Xue</p>
-          <p class="pub-venue">Conference on Neural Information Processing Systems (<strong>NeurIPS</strong>), 2024<span class="sep">·</span><span class="award">Spotlight</span></p>
+          <p class="pub-venue">Conference on Neural Information Processing Systems (<strong>NeurIPS</strong>), 2024</p>
           <p class="pub-links"><a href="https://arxiv.org/abs/2409.17996" target="_blank" rel="noopener">paper</a><span class="sep">/</span><a href="https://phocolens.github.io" target="_blank" rel="noopener">project page</a><span class="sep">/</span><a href="https://github.com/OpenImagingLab/PhoCoLens" target="_blank" rel="noopener">code</a></p>
         </div>
       </article>
@@ -145,6 +221,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/sfgeur/featured.png" alt="Source-free gaze estimation teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">CVPR 2023</span></p>
           <a class="pub-title" href="https://openaccess.thecvf.com/content/CVPR2023/papers/Cai_Source-Free_Adaptive_Gaze_Estimation_by_Uncertainty_Reduction_CVPR_2023_paper.pdf" target="_blank" rel="noopener">Source-free Adaptive Gaze Estimation with Uncertainty Reduction</a>
           <p class="pub-authors"><strong>Xin Cai</strong>, Jiabei Zeng, Shiguang Shan, Xilin Chen</p>
           <p class="pub-venue">IEEE/CVF Conference on Computer Vision and Pattern Recognition (<strong>CVPR</strong>), 2023</p>
@@ -155,6 +232,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/fg21/featured.png" alt="Eye semantic segmentation teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">FG 2021</span></p>
           <a class="pub-title" href="papers/fg21/paper.pdf">Landmark-aware Self-supervised Eye Semantic Segmentation</a>
           <p class="pub-authors"><strong>Xin Cai</strong>, Jiabei Zeng, Shiguang Shan</p>
           <p class="pub-venue">IEEE International Conference on Automatic Face and Gesture Recognition (<strong>FG</strong>), 2021</p>
@@ -165,9 +243,10 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/ensemble/featured.png" alt="Ensemble gaze estimation teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">arXiv 2021</span><span class="tag tag-award">Winner, ETH-XGaze Gaze Estimation Challenge @ CVPR 2021</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2107.01980" target="_blank" rel="noopener">Gaze Estimation with an Ensemble of Four Architectures</a>
           <p class="pub-authors"><strong>Xin Cai</strong>, Boyu Chen, Jiabei Zeng, Jiajun Zhang, Yunjia Sun, Xiao Wang, Zhilong Ji, Xiao Liu, Xilin Chen, Shiguang Shan</p>
-          <p class="pub-venue">Technical report, arXiv:2107.01980, 2021<span class="sep">·</span><span class="award">Winner, ETH-XGaze Gaze Estimation Challenge @ CVPR 2021</span></p>
+          <p class="pub-venue">Technical report, arXiv:2107.01980, 2021</p>
           <p class="pub-links"><a href="https://arxiv.org/abs/2107.01980" target="_blank" rel="noopener">paper</a><span class="sep">/</span><a href="https://github.com/VIPL-TAL-GAZE/GAZE2021" target="_blank" rel="noopener">code</a></p>
         </div>
       </article>
@@ -177,6 +256,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/swiftfusion/featured.png" alt="SwiftFusion teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">SIGGRAPH Asia 2026</span></p>
           <span class="pub-title">SwiftFusion: Towards Motion-Robust and Efficient 4K HDR Fusion</span>
           <p class="pub-authors">Yichen Bian, Zixuan Chen, Yujin Wang, <strong>Xin Cai</strong>, Shi Guo, Junhao Zhuang, Leilei Gu, Tianfan Xue</p>
           <p class="pub-venue">ACM SIGGRAPH Asia (<strong>SIGGRAPH Asia</strong>, TOG), 2026</p>
@@ -186,6 +266,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/anyrecon/featured.png" alt="AnyRecon teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">SIGGRAPH Asia 2026</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2604.19747" target="_blank" rel="noopener">AnyRecon: Arbitrary-View 3D Reconstruction with Video Diffusion Model</a>
           <p class="pub-authors">Yutian Chen, Shi Guo, Renbiao Jin, Tianshuo Yang, <strong>Xin Cai</strong>, Yawen Luo, Mingxin Yang, Mulin Yu, Linning Xu, Tianfan Xue</p>
           <p class="pub-venue">ACM SIGGRAPH Asia (<strong>SIGGRAPH Asia</strong>), 2026</p>
@@ -196,6 +277,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/flashvsr/featured.png" alt="FlashVSR teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">CVPR 2026</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2510.12747" target="_blank" rel="noopener">FlashVSR: Towards Real-Time Diffusion-Based Streaming Video Super-Resolution</a>
           <p class="pub-authors">Junhao Zhuang, Shi Guo, <strong>Xin Cai</strong>, Xiaohui Li, Yihao Liu, Chun Yuan, Tianfan Xue</p>
           <p class="pub-venue">IEEE/CVF Conference on Computer Vision and Pattern Recognition (<strong>CVPR</strong>), 2026</p>
@@ -206,6 +288,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/photoframer/featured.png" alt="PhotoFramer teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">CVPR 2026</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2512.00993" target="_blank" rel="noopener">PhotoFramer: Multi-modal Image Composition Instruction</a>
           <p class="pub-authors">Zhiyuan You, Ke Wang, He Zhang, <strong>Xin Cai</strong>, Jinjin Gu, Tianfan Xue, Chao Dong, Zhoutong Zhang</p>
           <p class="pub-venue">IEEE/CVF Conference on Computer Vision and Pattern Recognition (<strong>CVPR</strong>), 2026</p>
@@ -216,6 +299,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/minddriver/featured.png" alt="MindDriver teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">CVPR 2026</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2602.21952" target="_blank" rel="noopener">MindDriver: Introducing Progressive Multimodal Reasoning for Autonomous Driving</a>
           <p class="pub-authors">Lingjun Zhang*, Yujian Yuan*, Changjie Wu, Xinyuan Chang, <strong>Xin Cai</strong>, Shuang Zeng, Linzhe Shi, Sijin Wang, Hang Zhang, Mu Xu</p>
           <p class="pub-venue">IEEE/CVF Conference on Computer Vision and Pattern Recognition (<strong>CVPR</strong>), 2026</p>
@@ -226,6 +310,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/lora-edit/featured.png" alt="LoRA-Edit teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">ICLR 2026</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2506.10082" target="_blank" rel="noopener">LoRA-Edit: Controllable First-Frame-Guided Video Editing via Mask-Aware LoRA Fine-Tuning</a>
           <p class="pub-authors">Chenjian Gao, Lihe Ding, <strong>Xin Cai</strong>, Zhanpeng Huang, Zibin Wang, Tianfan Xue</p>
           <p class="pub-venue">International Conference on Learning Representations (<strong>ICLR</strong>), 2026</p>
@@ -236,6 +321,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/deqa-score/featured.png" alt="DeQA-Score teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">CVPR 2025</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2501.11561" target="_blank" rel="noopener">Teaching Large Language Models to Regress Accurate Image Quality Scores using Score Distribution</a>
           <p class="pub-authors">Zhiyuan You, <strong>Xin Cai</strong>, Jinjin Gu, Tianfan Xue, Chao Dong</p>
           <p class="pub-venue">IEEE/CVF Conference on Computer Vision and Pattern Recognition (<strong>CVPR</strong>), 2025</p>
@@ -246,9 +332,10 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/ultrafusion/featured.png" alt="UltraFusion teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">CVPR 2025</span><span class="tag tag-award">Highlight</span><span class="tag tag-award">Best Demo Honorable Mention</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2501.11515" target="_blank" rel="noopener">UltraFusion: Ultra High Dynamic Imaging using Exposure Fusion</a>
           <p class="pub-authors">Zixuan Chen*, Yujin Wang*, <strong>Xin Cai</strong>, Zhiyuan You, Zheming Lu, Fan Zhang, Shi Guo, Tianfan Xue</p>
-          <p class="pub-venue">IEEE/CVF Conference on Computer Vision and Pattern Recognition (<strong>CVPR</strong>), 2025<span class="sep">·</span><span class="award">Highlight</span><span class="sep">·</span><span class="award">Best Demo Honorable Mention</span></p>
+          <p class="pub-venue">IEEE/CVF Conference on Computer Vision and Pattern Recognition (<strong>CVPR</strong>), 2025</p>
           <p class="pub-links"><a href="https://arxiv.org/abs/2501.11515" target="_blank" rel="noopener">paper</a><span class="sep">/</span><a href="https://ultrafusion.intern-ai.org.cn/home" target="_blank" rel="noopener">project page</a><span class="sep">/</span><a href="https://openimaginglab.github.io/UltraFusion/" target="_blank" rel="noopener">GitHub page</a><span class="sep">/</span><a href="https://github.com/OpenImagingLab/UltraFusion" target="_blank" rel="noopener">code</a><span class="sep">/</span>demo (<a href="https://huggingface.co/spaces/iimmortall/UltraFusion" target="_blank" rel="noopener">Hugging Face</a>, <a href="https://openxlab.org.cn/apps/detail/OpenImagingLab/UltraFusion" target="_blank" rel="noopener">OpenXLab</a>)</p>
         </div>
       </article>
@@ -256,6 +343,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/depictqa-wild/featured.png" alt="DepictQA-Wild teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">TIP 2025</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2405.18842" target="_blank" rel="noopener">Descriptive Image Quality Assessment in the Wild</a>
           <p class="pub-authors">Zhiyuan You, Jinjin Gu, <strong>Xin Cai</strong>, Zheyuan Li, Kaiwen Zhu, Chao Dong, Tianfan Xue</p>
           <p class="pub-venue">IEEE Transactions on Image Processing (<strong>TIP</strong>), 2025</p>
@@ -266,6 +354,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/detailgen3d/featured.png" alt="DetailGen3D teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">3DV 2026</span></p>
           <a class="pub-title" href="https://arxiv.org/abs/2411.16820" target="_blank" rel="noopener">DetailGen3D: Generative 3D Geometry Enhancement via Data-Dependent Flow</a>
           <p class="pub-authors">Ken Deng, Yuanchen Guo, Jingxiang Sun, Zixin Zou, Yangguang Li, <strong>Xin Cai</strong>, Yanpei Cao, Yebin Liu, Ding Liang</p>
           <p class="pub-venue">International Conference on 3D Vision (<strong>3DV</strong>), 2026</p>
@@ -276,6 +365,7 @@
       <article class="pub">
         <div class="pub-thumb"><img src="papers/collaborative/featured.png" alt="Collaborative contrastive learning teaser" loading="lazy"></div>
         <div class="pub-body">
+          <p class="pub-tags"><span class="tag tag-venue">PR 2025</span></p>
           <a class="pub-title" href="papers/collaborative/paper.pdf">Collaborative Contrastive Learning for Cross-domain Gaze Estimation</a>
           <p class="pub-authors">Lifan Xia, Yong Li, <strong>Xin Cai</strong>, Zhen Cui, Chunyan Xu, Antoni B. Chan</p>
           <p class="pub-venue">Pattern Recognition (<strong>PR</strong>), 161:111244, 2025</p>
@@ -381,23 +471,23 @@
       <div class="columns">
         <div>
           <h3>Conference Reviewer</h3>
-          <ul>
-            <li>IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</li>
-            <li>IEEE/CVF International Conference on Computer Vision (ICCV)</li>
-            <li>European Conference on Computer Vision (ECCV)</li>
-            <li>Conference on Neural Information Processing Systems (NeurIPS)</li>
-            <li>International Conference on Machine Learning (ICML)</li>
-            <li>International Conference on Learning Representations (ICLR)</li>
-            <li>AAAI Conference on Artificial Intelligence (AAAI)</li>
+          <ul class="chips">
+            <li title="IEEE/CVF Conference on Computer Vision and Pattern Recognition">CVPR</li>
+            <li title="IEEE/CVF International Conference on Computer Vision">ICCV</li>
+            <li title="European Conference on Computer Vision">ECCV</li>
+            <li title="Conference on Neural Information Processing Systems">NeurIPS</li>
+            <li title="International Conference on Machine Learning">ICML</li>
+            <li title="International Conference on Learning Representations">ICLR</li>
+            <li title="AAAI Conference on Artificial Intelligence">AAAI</li>
           </ul>
         </div>
         <div>
           <h3>Journal Reviewer</h3>
-          <ul>
-            <li>IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI)</li>
-            <li>IEEE Transactions on Image Processing (TIP)</li>
-            <li>IEEE Transactions on Computational Imaging (TCI)</li>
-            <li>Computer Vision and Image Understanding (CVIU)</li>
+          <ul class="chips">
+            <li title="IEEE Transactions on Pattern Analysis and Machine Intelligence">IEEE TPAMI</li>
+            <li title="IEEE Transactions on Image Processing">IEEE TIP</li>
+            <li title="IEEE Transactions on Computational Imaging">IEEE TCI</li>
+            <li title="Computer Vision and Image Understanding">CVIU</li>
           </ul>
         </div>
       </div>
@@ -434,6 +524,58 @@
       toggle.addEventListener('click', function () {
         var collapsed = list.classList.toggle('collapsed');
         toggle.textContent = collapsed ? 'Show more' : 'Show less';
+      });
+    })();
+
+    /* Theme toggle */
+    (function () {
+      var btn = document.getElementById('theme-toggle');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        var root = document.documentElement;
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('theme', next); } catch (e) {}
+      });
+    })();
+
+    /* Scroll progress, reveal-on-scroll, nav highlight, card glow */
+    (function () {
+      var bar = document.getElementById('progress');
+      function onScroll() {
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        if (bar) bar.style.transform = 'scaleX(' + (max > 0 ? window.scrollY / max : 0) + ')';
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      var items = document.querySelectorAll('.interest, .pub, .entry, section > h2');
+      var links = document.querySelectorAll('#nav-links a');
+      if ('IntersectionObserver' in window) {
+        var reveal = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting) { e.target.classList.add('in'); reveal.unobserve(e.target); }
+          });
+        }, { rootMargin: '0px 0px -6% 0px' });
+        items.forEach(function (el) { el.classList.add('reveal'); reveal.observe(el); });
+
+        var spy = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (!e.isIntersecting) return;
+            links.forEach(function (a) {
+              a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+            });
+          });
+        }, { rootMargin: '-25% 0px -70% 0px' });
+        document.querySelectorAll('main section[id]').forEach(function (s) { spy.observe(s); });
+      }
+
+      document.querySelectorAll('.pub, .interest').forEach(function (card) {
+        card.addEventListener('pointermove', function (e) {
+          var r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+          card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+        });
       });
     })();
   </script>
