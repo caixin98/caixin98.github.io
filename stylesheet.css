@@ -1001,6 +1001,22 @@ footer {
   text-align: center;
 }
 
+.stats {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+}
+
+.stats .stat-num {
+  font-family: var(--display);
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats .sep {
+  margin: 0 7px;
+}
+
 /* ---------- Reveal on scroll ---------- */
 .js .reveal {
   opacity: 0;
