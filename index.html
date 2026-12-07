@@ -50,6 +50,7 @@
         <a href="#education">Education</a>
         <a href="#services">Services</a>
         <a href="#awards">Awards</a>
+        <a href="#play">Play</a>
       </div>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">
         <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
@@ -506,14 +507,30 @@
       </ul>
     </section>
 
+    <!-- Mini game -->
+    <section id="play">
+      <h2>Mini Game</h2>
+      <div class="game">
+        <div class="game-head">
+          <p><strong>Denoise it.</strong> You are the diffusion model: scrub the noise away faster than it creeps back, and find out which paper is hiding underneath.</p>
+          <button type="button" class="btn btn-primary" id="game-start">Start</button>
+        </div>
+        <div class="game-stage">
+          <canvas id="game-canvas" width="720" height="420" aria-label="Denoising mini game"></canvas>
+        </div>
+        <p class="game-hud">
+          <span class="stat-num" id="game-progress">0%</span> denoised<span class="sep">·</span><span class="stat-num" id="game-time">0.0s</span>
+          <span id="game-result"></span>
+        </p>
+      </div>
+    </section>
+
     <footer>
-      Template inspired by
-      <a href="https://github.com/jonbarron/jonbarron_website" target="_blank" rel="noopener">Jon Barron</a>
-      and
-      <a href="https://zhiyuanyou.github.io" target="_blank" rel="noopener">Zhiyuan You</a>.
       <p class="stats">
-        <span id="vercount_container_site_pv" style="display: none"><span id="vercount_value_site_pv" class="stat-num">–</span> views</span>
-        <span id="vercount_container_site_uv" style="display: none"><span class="sep">·</span><span id="vercount_value_site_uv" class="stat-num">–</span> visitors</span>
+        <!-- GA4 homepage, 2023-04-01 through 2026-12-06: 4,625 page views and 3,278 total users. Vercount added 2026-12-07. -->
+        <span class="stat" hidden><span class="stat-num" data-source="vercount_value_site_pv" data-base="4625"></span> views</span>
+        <span class="stat" hidden><span class="sep">·</span><span class="stat-num" data-source="vercount_value_site_uv" data-base="3278"></span> visitors</span>
+        <span hidden><span id="vercount_value_site_pv"></span><span id="vercount_value_site_uv"></span></span>
       </p>
     </footer>
   </main>
@@ -532,6 +549,156 @@
         var collapsed = list.classList.toggle('collapsed');
         toggle.textContent = collapsed ? 'Show more' : 'Show less';
       });
+    })();
+
+    /* Visit counter: live Vercount numbers plus the historical baseline in data-base */
+    (function () {
+      if (!('MutationObserver' in window)) return;
+      [].forEach.call(document.querySelectorAll('.stats [data-source]'), function (out) {
+        var src = document.getElementById(out.getAttribute('data-source'));
+        if (!src) return;
+        var base = parseInt(out.getAttribute('data-base'), 10) || 0;
+        function update() {
+          var n = parseInt(src.textContent.replace(/[^0-9]/g, ''), 10);
+          if (isNaN(n)) return;
+          out.textContent = (n + base).toLocaleString('en-US');
+          out.parentNode.hidden = false;
+        }
+        new MutationObserver(update).observe(src, { childList: true, characterData: true, subtree: true });
+        update();
+      });
+    })();
+
+    /* Mini game: scrub the noise off a hidden paper teaser */
+    (function () {
+      var canvas = document.getElementById('game-canvas');
+      if (!canvas || !canvas.getContext) return;
+      var ctx = canvas.getContext('2d');
+      var W = canvas.width, H = canvas.height, COLS = 24, ROWS = 14;
+      var cw = W / COLS, ch = H / ROWS, N = COLS * ROWS;
+      var RENOISE = 0.045, BRUSH = 2.1, GOAL = 0.95;
+      var startBtn = document.getElementById('game-start');
+      var progEl = document.getElementById('game-progress');
+      var timeEl = document.getElementById('game-time');
+      var resultEl = document.getElementById('game-result');
+      var thumbs = [].slice.call(document.querySelectorAll('.pub-thumb img'));
+
+      var noise = document.createElement('canvas');
+      noise.width = W; noise.height = H;
+      (function () {
+        var n = noise.getContext('2d'), s = 4;
+        for (var y = 0; y < H; y += s) {
+          for (var x = 0; x < W; x += s) {
+            n.fillStyle = 'hsl(' + Math.floor(Math.random() * 360) + ',65%,' + (30 + Math.random() * 45) + '%)';
+            n.fillRect(x, y, s, s);
+          }
+        }
+      })();
+
+      var levels = new Float32Array(N), img = null, label = '', lastIndex = -1;
+      var playing = false, started = false, elapsed = 0, prev = 0;
+
+      function progress() {
+        var sum = 0;
+        for (var i = 0; i < N; i++) sum += levels[i];
+        return 1 - sum / N;
+      }
+
+      function draw() {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, W, H);
+        if (img) {
+          var k = Math.min(W / img.naturalWidth, H / img.naturalHeight);
+          var iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+          ctx.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
+        }
+        for (var i = 0; i < N; i++) {
+          var a = levels[i];
+          if (a < 0.02) continue;
+          var x = (i % COLS) * cw, y = Math.floor(i / COLS) * ch;
+          ctx.globalAlpha = Math.min(1, a);
+          ctx.drawImage(noise, Math.random() * (W - cw), Math.random() * (H - ch), cw, ch, x, y, cw + 0.5, ch + 0.5);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function hud() {
+        progEl.textContent = Math.round(Math.max(0, progress()) * 100) + '%';
+        timeEl.textContent = elapsed.toFixed(1) + 's';
+      }
+
+      function finish() {
+        playing = false;
+        canvas.classList.remove('playing');
+        for (var i = 0; i < N; i++) levels[i] = 0;
+        draw();
+        progEl.textContent = '100%';
+        var best = null;
+        try {
+          best = parseFloat(localStorage.getItem('denoise-best'));
+          if (!(best > 0) || elapsed < best) { best = elapsed; localStorage.setItem('denoise-best', String(best)); }
+        } catch (e) {}
+        resultEl.textContent = ' — it was ' + label + '!' + (best > 0 ? ' Best: ' + best.toFixed(1) + 's.' : '');
+        startBtn.textContent = 'Another one';
+      }
+
+      function tick(now) {
+        if (!playing) return;
+        var dt = Math.min(0.1, (now - prev) / 1000);
+        prev = now;
+        if (started) {
+          elapsed += dt;
+          for (var i = 0; i < N; i++) if (levels[i] < 1) levels[i] = Math.min(1, levels[i] + RENOISE * dt);
+        }
+        draw();
+        hud();
+        if (progress() >= GOAL) { finish(); return; }
+        requestAnimationFrame(tick);
+      }
+
+      function scrub(e) {
+        if (!playing) return;
+        started = true;
+        var r = canvas.getBoundingClientRect();
+        var cx = (e.clientX - r.left) / r.width * COLS, cy = (e.clientY - r.top) / r.height * ROWS;
+        for (var gy = Math.max(0, Math.floor(cy - BRUSH)); gy <= Math.min(ROWS - 1, Math.ceil(cy + BRUSH)); gy++) {
+          for (var gx = Math.max(0, Math.floor(cx - BRUSH)); gx <= Math.min(COLS - 1, Math.ceil(cx + BRUSH)); gx++) {
+            var d = Math.sqrt(Math.pow(gx + 0.5 - cx, 2) + Math.pow(gy + 0.5 - cy, 2));
+            if (d > BRUSH) continue;
+            var i = gy * COLS + gx;
+            levels[i] = Math.max(0, levels[i] - 0.45 * (1 - d / BRUSH) - 0.05);
+          }
+        }
+        if (e.cancelable) e.preventDefault();
+      }
+
+      function start() {
+        if (!thumbs.length) return;
+        var index;
+        do { index = Math.floor(Math.random() * thumbs.length); } while (thumbs.length > 1 && index === lastIndex);
+        lastIndex = index;
+        label = (thumbs[index].alt || 'a paper').replace(/ teaser$/, '');
+        var next = new Image();
+        next.onload = function () {
+          img = next;
+          for (var i = 0; i < N; i++) levels[i] = 1;
+          elapsed = 0; started = false; playing = true;
+          resultEl.textContent = '';
+          startBtn.textContent = 'Restart';
+          canvas.classList.add('playing');
+          prev = performance.now();
+          requestAnimationFrame(tick);
+        };
+        next.src = thumbs[index].getAttribute('src');
+      }
+
+      canvas.addEventListener('pointermove', scrub);
+      canvas.addEventListener('pointerdown', scrub);
+      startBtn.addEventListener('click', start);
+
+      for (var i = 0; i < N; i++) levels[i] = 1;
+      draw();
     })();
 
     /* Theme toggle */
