@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="写在 GPT-6.3 Astra 之后的中英文对照长文：一份 Astra 时代的 Diffusion 研究路线图。为什么仍然需要 Diffusion，以及短期替代 Blender、中期与 LLM 共同进化、长期超越 Diffusion。">
+<meta name="author" content="Xin Cai">
+<title>Beyond Diffusion: Why Visual Intelligence Still Needs Generative Models</title>
+<link rel="icon" type="image/png" href="../../media/icon.png">
+<script>
+(function () {
+  var root = document.documentElement, get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var theme = get('theme');
+  var dark = theme ? theme === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  var q = (location.search.match(/[?&]lang=(zh|en|both)\b/) || [])[1];
+  var lang = q || get('post-lang') || (/^zh/i.test(navigator.language || '') ? 'zh' : 'en');
+  root.setAttribute('data-lang', /^(zh|en|both)$/.test(lang) ? lang : 'zh');
+  root.setAttribute('data-refs', get('post-refs') || (root.hasAttribute('data-draft') ? 'on' : 'off'));
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400;1,700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../assets/post.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<nav class="nav" aria-label="Post">
+ <div class="nav-inner">
+  <a class="brand" href="../../">Xin Cai</a>
+  <span class="crumb">Blog</span>
+  <div class="nav-tools">
+   <div class="seg" role="group" aria-label="Language / 语言">
+    <button type="button" data-set-lang="zh">中文</button>
+    <button type="button" data-set-lang="en">EN</button>
+    <button type="button" data-set-lang="both">对照</button>
+   </div>
+   <button type="button" class="icon-btn" id="refs-toggle" aria-label="段落编号 / Paragraph numbers" title="段落编号 / Paragraph numbers">¶</button>
+   <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+    <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+   </button>
+  </div>
+ </div>
+</nav>
+
+<header class="hero">
+ <div class="hero-inner">
+  <div class="eyebrow">Research Roadmap · Chinese &amp; English</div>
+  <h1><span class="grad">Beyond</span> Diffusion</h1>
+  <p class="subtitle">Why the Next Era of Visual Intelligence Still Needs Generative Models</p>
+  <p class="kicker">Maybe Astra is all you need. But what does Astra need?</p>
+  <div class="meta"><a href="../../">Xin Cai</a><span>December 2026</span><span>Written after GPT-6.3 Astra</span><span id="read-time"></span></div>
+ </div>
+</header>
+
+<div class="layout">
+<aside class="rail" id="rail" aria-label="Contents"></aside>
+<main class="post">
+<div class="langs" id="langs">
+<section class="lang" id="cn" lang="zh-CN">
+ <div class="section-label">中文版 · Research Perspective</div>
+
+ <h2 class="abstract-h" data-sec="0" id="cn0">开篇 · 摘要</h2>
+ <p>OpenAI 在发布 GPT-6.3 Astra 当天上传了一段题为“GPT-6.3 Astra made this entire video”的<a href="https://www.youtube.com/watch?v=i-dwTuumiPA" target="_blank" rel="noopener">视频</a>，简介的第一句是：</p>
+ <blockquote><p>GPT-6.3 Astra is all you need.</p></blockquote>
+ <p>这一代模型已经展示出相当强的视觉理解、代码生成和场景重建能力：给定一段视频，它可以尝试恢复其中的几何结构、相机运动和物理关系；给定一个场景描述，它可以写出 SVG、Three.js 甚至 Blender 脚本，把场景搭建出来。很多做视觉生成的研究者因此开始怀疑，Diffusion 是否还有继续研究的必要。</p>
+ <blockquote><p>Maybe Astra is all you need. But what does Astra need?</p></blockquote>
+ <p>Diffusion 的价值并非源于 LLM 不够聪明，而是源于视觉世界中存在一些高维、连续、密集且计算昂贵的分布，值得由专门的生成模型来学习和处理。一滴水撞击水面时形成的皇冠状水花，丝绸在重力作用下形成的连续褶皱，阳光穿过半透明材质时产生的复杂光学现象，都属于这一类。这些信息不是世界知识的边角料，而是世界本身的一部分。</p>
+ <p>Diffusion 研究长期期待有人能为它提供更精确、更丰富、更结构化的 Control Signal。现在，一个能够理解视觉世界、编写代码、构建三维场景、检查生成结果的模型出现了。<strong>Diffusion 最强大的竞争对手，可能恰好也是它一直缺少的那个合作者。</strong></p>
+ <p>这篇文章尝试给出一份 Astra 时代的 Diffusion 研究路线图。</p>
+ <ul><li><strong>短期，Replace Blender：</strong>训练一个比 Blender 更适合 Astra 调用的生成模型，保留 Blender 级别的可控性，用学习到的视觉先验降低复杂视觉现象的构建成本，并且足够高效；什么时候调用它，由 Astra 自己决定。</li><li><strong>中期，Co-evolution：</strong>让 LLM 和 Diffusion 在训练和推理中共同进化。理解为生成提供条件、监督和评价，生成把理解变成可观察、可验证的视觉结果，闭环产生的数据让双方持续进步。</li><li><strong>长期，Beyond Diffusion：</strong>寻找更好的连续信号表示、更有效的学习目标和更高效的生成范式。</li></ul>
+ <p class="note"><strong>Keywords:</strong> Diffusion Models, LLM Agents, Visual Intelligence, World Modeling, Multimodal Learning, Representation Learning, Efficient Generation, Few-step Diffusion</p>
+ <div class="toc"><strong>本文目录</strong><ol>
+  <li><a href="#cn1">Astra 时刻</a></li><li><a href="#cn2">为什么还需要 Diffusion？</a></li><li><a href="#cn3">短期：替代 Blender</a></li><li><a href="#cn4">中期：与 LLM 共同进化</a></li><li><a href="#cn5">长期：超越 Diffusion</a></li><li><a href="#cn6">结语</a></li>
+ </ol></div>
+
+ <div class="section-label">Background · 时代背景</div>
+ <h2 id="cn1">1. The Astra Moment：正视 Astra 带来的冲击</h2>
+
+ <h3>1.1 通用智能已经进入视觉生成</h3>
+ <p>过去几年，视觉生成基本沿着一条相对独立的路线发展：设计专门的架构，训练 VAE 和 VQ Tokenizer，搭建 Diffusion Transformer，然后通过扩大数据、参数和算力来提升生成质量。</p>
+ <p>这种情况正在发生变化。LLM 开始具备很强的视觉理解能力，可以识别场景结构、推理物理关系、恢复三维几何，还能直接写代码生成视觉内容。SVG、HTML、Three.js 和 Blender 等工具提供了现成的生成接口。相比直接生成像素，代码具有结构清楚、控制精确、容易修改和结果可复现等优势。</p>
+ <p>Qwen-SVG 进一步探索了用 SVG 代码统一表示图像、动画、文字和声音的方式，其中声音用扩展标签表示，播放时由 JavaScript 解码。[3] NVIDIA Sana team 最近的研究 <em>Can LLMs Replace Video Diffusion Models?</em> 则更系统地展示了这条路线：该研究使用 Fable 5.2 从视频中恢复场景结构、几何、相机运动和材质，并进一步生成可交互的场景。[2]</p>
+ <p>Fable 5.2 和专门的三维重建模型 VGGT 在 Desk 上的相机轨迹误差分别是路径跨度的 0.7% 和 0.8%，在 Barbershop 上都是 2.0%。给定一段 21 秒的游戏录像，Fable 能重建出一个可以实际游玩的 SuperTux 关卡，复现了 64 个游戏事件中的 63 个。给定一段牛顿摆的视频，只用前四秒拟合六个参数，它就能预测后四秒的八次碰撞。[2]</p>
+ <p>OpenAI 给 Astra 看了一段 AI 生成的网球视频，从头到尾只有发球人身后这一个机位。球过网的时候，究竟比球网高出多少？Astra 根据球的运动和击球声估计出了三维轨迹，于是我们就可以<a href="https://openai.com/index/introducing-gpt-6-3-astra/#visual-and-audio-intelligence:~:text=Reconstructing%20a%20tennis%20rally" target="_blank" rel="noopener">换一个视角，再看一遍这一球</a>。[41]</p>
+ <p>在 <em>Vesper House</em> 里，镜头从泳池对面慢慢推近，对准窗上的雨滴，随后穿过玻璃，进入室内。这栋房子也是 Astra 根据一段文字用 Blender 搭出来的。</p>
+ <figure class="post-film">
+  <video controls playsinline preload="none" width="1280" height="720" aria-label="Vesper House" poster="https://developers.openai.com/showcase/vesper-house/cover.webp" src="https://cdn.openai.com/devhub/showcase/vesper-house/film-8add4ed4b96b.webm"></video>
+  <figcaption class="note"><a href="https://developers.openai.com/showcase/vesper-house" target="_blank" rel="noopener"><em>Vesper House</em></a> · Thomas Ricouard, OpenAI [42]</figcaption>
+ </figure>
+ <p>问题的关键在于：当一个模型已经能够理解场景、恢复结构并生成程序，是否还需要一个专门学习视觉分布的模型？本文的判断是仍然需要，因为知道一个场景应该如何构造，和能够高效地生成这个场景的真实视觉结果，是两种不同的能力。</p>
+
+ <h3>1.2 让模型看一眼自己生成的结果</h3>
+ <p><em>Vesper House</em> 的 Prompt 里有一句话很有意思。除了让 Astra 设计房子、安排运镜，还特意让它先渲染预览，自己看一遍，挑出不满意的地方，再接着改。[42]</p>
+ <p>渲染之后，模型可以检查人物的位置是否正确、物体之间的遮挡是否合理、相机角度是否符合预期、光照是否存在问题，然后修改代码，再渲染、再检查。</p>
+ <p>Wang [1] 的文章中有一个像素猫的例子：LLM 逐字符生成图像，渲染之后发现了原始代码中的视觉错误，再通过观察结果进行修正。</p>
+ <p><strong>生成一个结果，和判断一个结果是否正确，可能是难度相差很大的两件事。</strong></p>
+ <p class="add">不过，多看一遍也未必就能改得更好。NVIDIA Sana team 请 Claude 和 GPT-6.2 Astra 给每一轮的结果打分，满分 10 分。牛顿摆三轮的平均分是 6.25、7.75、8.75，<em>Tears of Steel</em> 的面部特写却是 3.25、6.75、6.50。[2] 牛顿摆碰撞的时间不对，可以量出差了几帧，再去调参数。一张脸已经很像了，剩下的那一点不像，究竟应该改哪个参数？</p>
+
+ <h3>1.3 把 Refine 的结果蒸馏回模型</h3>
+ <p>经过多轮 Refine 得到的高质量结果，可以被收集起来，进一步蒸馏回模型。这与语言模型中的 Chain-of-Thought Distillation 类似：先允许模型通过较长的推理过程找到更好的答案，再将这些高质量结果转化成训练数据，使模型以后能够以更少的步骤直接给出原本需要多轮推理才能得到的结果。AlphaGo Zero 采用的也是同一思路：利用搜索找到更好的策略，再训练策略网络拟合搜索结果，两者交替提升。[28]</p>
+ <p>蒸馏的对象不应该只是最终的 RGB 图像，也可以包括 Refine 之后的场景表示、控制参数、运动轨迹以及它们与最终视觉结果之间的对应关系。每一次从粗糙结果到高质量结果的修正，都可以形成这样的训练数据：</p>
+ <div class="eq"><span class="math">(Initial Representation, Refined Representation)</span><span class="math">(Control Signal, Final Visual Output)</span><span class="where">前者用来训练理解和规划模型，让它更容易直接给出高质量的初始表示；后者用来训练生成模型，让它更好地响应复杂控制条件</span></div>
+
+ <h3>1.4 Astra 需要什么：这条路径的上限取决于手里的工具</h3>
+ <p>如果 Agent 只能调用 SVG、Three.js 或者传统渲染器，那么无论它的感知和推理能力有多强，最终结果仍然受到这些工具表达能力的限制：它可以不断修改几何、材质和光照参数，却不一定能够生成渲染器本身无法表达的复杂视觉细节。</p>
+ <p class="add"><em>Vesper House</em> 的页面上有一行说明：片中的材质扫描和天空照片来自 Poly Haven。[42] 也就是说，片中至少有一部分表面和天空的外观是从真实世界采集来的，不是代码写出来的。</p>
+ <p>如果 LLM 能够调用一个可以接受 Blender 级 Control Signal 的 Diffusion，情况会截然不同。LLM 仍然负责构造场景、指定几何、控制相机、规划运动和组织物体之间的关系，但最终的视觉结果不再受限于传统渲染器的表达能力：皮肤、毛发、布料、水面、复杂反射和自然形变，可以由 Diffusion 根据这些结构化条件生成。</p>
+ <p class="add">NVIDIA Sana team 用短片 <em>Last Train</em> 做了一个对照。Fable 先搭出场景，MiniMax H3 参照它的画面重新生成每个镜头。接下来又把这些镜头给 Fable 看，让它回去改自己的代码。构图没变，衣服、材质和灯光却有了变化。</p>
+ <figure class="post-film">
+  <video controls playsinline preload="none" width="1286" height="360" style="aspect-ratio: 1286 / 360" aria-label="Last Train · Fable 5.2" poster="https://huggingface.co/datasets/Efficient-Large-Model/Sana-assets/resolve/main/Can-LLMs-Replace-Video-Diffusion/media/films/story-h3-rounds.jpg" src="https://huggingface.co/datasets/Efficient-Large-Model/Sana-assets/resolve/main/Can-LLMs-Replace-Video-Diffusion/media/films/story-h3-rounds.mp4"></video>
+  <figcaption class="note"><a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#guided-rounds" target="_blank" rel="noopener"><em>Last Train</em></a> · NVIDIA Sana team [2]<br>两边都是 Fable 5.2 的第二版，只有右边参考了 H3 生成的画面。</figcaption>
+ </figure>
+ <p>这不只是给 LLM 增加一个生成工具，还有机会形成一个相互促进的闭环：</p>
+ <div class="eq"><span class="math">Understand → Construct → Generate → Perceive → Refine → Distill</span></div>
+ <div class="section-label">The Case · 核心论证</div>
+ <h2 id="cn2">2. 为什么还需要 Diffusion？</h2>
+
+ <h3>2.1 通用性不意味着计算效率</h3>
+ <p>今天的 LLM，很像计算机刚刚出现 CPU 的那个时代。它已经足够通用，能够理解各种任务，能够调用成熟的工具链，也能够通过代码进入原本属于其他专业领域的领地。</p>
+ <p>CPU 围绕复杂控制流和低延迟设计：分支预测、乱序执行和多级缓存，让它能高效执行复杂而不规则的程序。GPU 围绕并行吞吐量设计：大量计算单元、数据并行和高带宽内存，适合让成百上千个线程同时执行相似的操作。[37]</p>
+ <p>CPU 和 GPU 的分工主要来自硬件架构和指令执行方式；LLM 和 Diffusion 的分工则来自模型的表示空间、训练目标和归纳偏置。值得研究的是：哪些信息应该由通用模型学习，哪些信息应该交给专用生成模型，两者之间应该如何传递信息，以及什么时候该把工作交过去。</p>
+ <p>还是拿开头那滴水举例。要模拟它落在水面上溅起的水花，即使用上 GPU，流体方程也得一步步解。有意思的是，真实世界已经把物理规律“执行”过了，拍下来就是一段视频。</p>
+ <p>Diffusion 可以从大量这样的视频里学到水花通常是怎么溅起来的。学一次，以后每次生成都用得上，训练成本也就分摊到了许多次生成里。当然，能生成一朵逼真的水花，不等于能算准这一次每颗水珠会落在哪里。</p>
+ <div class="lede"><strong>The GPU did not replace the CPU. It changed what computers could afford to compute.</strong> 如果生成视频足够便宜，Astra 也许就能像今天改代码一样，反复改一个镜头。</div>
+
+ <h3>2.2 Diffusion 可能还处在自己的早期阶段</h3>
+ <p>Doom 依靠 CPU 进行软件渲染，1996 年 6 月发布的 Quake 最初也是如此。同年年底，3dfx Voodoo 加速卡上市。它是一块只负责 3D 的附加卡，还需要另配一块 2D 显卡。[43]</p>
+ <p>早在 1990 年前后，离线渲染就已经用上了可编程的着色语言。[36] 大约十年后，GeForce 3 把可编程的顶点和像素着色器带到了消费级显卡上。[43]</p>
+ <p>2006 年 11 月的 GeForce 8800 GTX 改用统一着色器架构，它也是首批支持 CUDA 的显卡之一。[43] 2012 年，AlexNet 在两块 GTX 580 游戏显卡上训练了五到六天。[35] 从 Voodoo 到 AlexNet，用了 16 年。</p>
+ <p>固定功能管线时代的显卡定义不了 GPU 的上限，今天的文生图模型同样定义不了 Diffusion 的上限。</p>
+ <p>GPU 从配件变成基础设施，依靠的是接口的开放和成本的持续下降。Diffusion 要走出早期阶段，需要的也是这两个条件：足够丰富的控制接口，以及足够高效的采样。</p>
+
+ <h3>2.3 一句 Prompt 省略了多少细节？</h3>
+ <p>考虑这样一个 Prompt：“A person walks through a rainy street at night.” 这句话已经明确了场景中的人物、天气、时间和基本动作，但一段真实的视频还包含很多其他信息：</p>
+ <ul><li>雨滴落在不同材质表面时产生的形态变化；</li><li>湿润地面上不同光源形成的反射；</li><li>人物行走过程中衣服和头发的连续形变；</li><li>人物与周围物体之间的遮挡关系；</li><li>相机运动与人物运动之间的相对关系；</li><li>不同材质对光照的反射、吸收和散射。</li></ul>
+ <p>当然可以把路灯的颜色也写进 Prompt。可路灯映在积水里，倒影又被一滴滴雨水打散，这些细节要写到什么程度？</p>
+ <p>Wang [1] 用四叉树把一张 256×256 的真实照片不断切成小矩形，每个矩形写成一个 SVG 图元。当 PSNR 达到约 35 dB 时，SVG 文件大小约为 700 KB，而 JPEG 只需要约 9 KB。把 SVG 再用 gzip 压缩一遍，仍有 83 KB。</p>
+ <p>早期一些文生图模型使用的 CLIP 文本编码器，上下文长度只有 77 个 Token，连首尾标记也算在内。按 Wang [1] 的估算，词表约 4.9 万，77 个 Token 最多携带约 1200 bit，也就是 150 字节左右，而上一段那张照片压成 JPEG 还要约 9 KB。即使换成更强大的语言模型，也不能认为语言通道天然就能承载图像中的全部信息：一张图像中绝大部分视觉细节，并没有通过语言描述传递给生成模型。</p>
+
+ <h3>2.4 Code2Video 的上限同样受表示方式限制</h3>
+ <p>可以把 Code2Video 抽象成：</p>
+ <div class="eq"><span class="math"><var>x</var> = <var>R</var>(<var>θ</var>, <var>t</var>)</span><span class="where"><var>θ</var>：场景参数，包括几何、材质、光照和相机；<var>t</var>：时间；<var>R</var>：渲染过程；<var>x</var>：最终的视频帧</span></div>
+ <p>这种方式很适合几何结构明确、可以参数化的场景：人物站在哪里、相机如何移动、物体如何运动，都可以通过显式参数控制。</p>
+ <p>一张真实的人脸不只是一个三维网格，还包括皮肤纹理、毛发、次表面散射、细微表情和复杂光照反应；水面也不只是一个几何曲面，还包含流体运动、泡沫、折射、反射和不规则形变。</p>
+ <p>程序当然可以不断扩展，把更多细节加入渲染器，但这相当于不断扩大显式表示和模拟机制的复杂度。Wang [1] 的分析也指出，Code Generation 的视觉上限受到其底层表示和工具的限制。</p>
+ <p class="add">工具也可以由 Agent 自己来造。OpenAI 提到，Astra 在 persistent mode 下可以为一段动画专门写一个渲染器。[41] NVIDIA Sana team 的一个实验可以拿来参照：只给 Fable 一张正脸照片，让它用约 7 万个可编程的笔触画出这张脸没被拍到的侧面，不借助三维头部模型和预训练的生成模型，从第 5 轮起再让它从 Ava-256 的正脸和侧脸照片里学习人脸的变换。在留出的身份上，特征点的位置误差降了约三分之二。到第 8 轮，累计花费 559 美元，Claude 和 GPT-6.2 Astra 给出的平均分是 5.25（满分 10 分），Diffusion 模型 Qwen-Image-Edit 的结果是 8。该研究自己的结论是，额外的数据有助于学到几何上的变化，逼真的皮肤和头发仍然很难。[2] 当然，这只是一个实验。</p>
+
+ <h3>2.5 Diffusion 直接从视觉观测中学习</h3>
+ <p>Diffusion 能够直接从图像和视频中学习视觉统计规律，不必先将所有信息转化成语言。它可以学习那些难以显式描述的纹理、材质、形变、光照和运动模式。</p>
+ <p>此外，预训练 Diffusion 模型也表现出了一些超出简单生成任务的能力。例如，这类模型的中间特征能够产生跨图像的语义对应；模型经合成数据微调后，可以在未参与训练的真实数据集上做单目深度估计。给定一张首帧图像和文字指令，视频生成系统甚至能完成一些分割、边缘检测和简单物理推断任务。[13][14][25]</p>
+
+ <h3>2.6 从几行代码到一帧画面</h3>
+ <p>这里需要区分两个概念：描述一个视觉场景需要多少信息，以及实际生成这个场景需要多少计算。两者并不等价。</p>
+ <p>Navier-Stokes 方程一行就能写完，但按均匀各向同性湍流的经典估算，做直接数值模拟时，网格点数大约按大尺度雷诺数的 9/4 次方增长。模拟一个大涡周转时间，计算量大约按三次方增长。[44] 渲染方程同样只有一行[26]，但要用路径追踪收敛出一张带焦散和次表面散射的图，即使只想让暗处的噪点再少一点，也可能需要多采样很多次。</p>
+ <p class="add">Wang [1] 的例子中，昂贵的是用大量矩形描述一张照片。物理模拟的情况有所不同，规律加上场景参数，描述本身可以很短，昂贵的是把它展开成观测的那一步。这让人想到 Bennett 的逻辑深度（logical depth）。在允许描述比最短程序长一定长度的条件下，生成这个对象最少需要多少计算？[27] 当然，知道一个模拟器跑得很慢，并不能排除另一个同样短的程序算得很快。</p>
+ <p>Wang [1] 对“软渲染”做过这样的计算：让 LLM 逐像素输出，按一个像素 1 个 Token、每秒 100 个 Token 计算，一张 1024×1024 的图是 100 万个 Token，大约需要 3 小时；按每秒 24 帧计算，1 秒 1080p 视频约为 5000 万个 Token，将近 6 天。写代码调用渲染器绕开了逐像素输出，但每改一次代码，可能还得把昂贵的模拟和渲染再做一遍。</p>
+ <p class="add">另一条绕开逐像素输出的路是压缩。Wang [1] 自己也提到，用视觉 Tokenizer 把图像在空间上压缩 16×16 倍，Token 数就少了两个数量级以上。NextFlow 在离散视觉 Token 上由粗到细地做自回归，生成一张 1024×1024 的图约需 5 秒。[45] 不过按 Wang 的说法，这样的 Tokenizer 本身就是一个训练出来的视觉模型；再配上由粗到细的生成过程，视觉生成模型并没有被淘汰，而是被装进了 LLM 里。NextFlow 的作者也承认，和连续 Latent 相比，向量量化是一个信息瓶颈，有时还需要接上一个可选的 Diffusion 解码器来补细节。[45]</p>
+
+ <h3>2.7 Code 和 Diffusion 应该在相同计算预算下比较</h3>
+ <p>要达到同样的画面质量和控制精度，代码改了几轮，场景重新渲染了几次，Diffusion 采样了几次？</p>
+ <p>在 NVIDIA Sana team 的 Script-to-Film 实验里，Fable 5.2 第一轮花了 62 美元，几轮修改下来累计至少 853 美元，耗时约 48 小时。[2]</p>
+ <p class="add">该研究的成本表里也有 Diffusion 这一行：MiniMax H3 按 API 标价是每秒 768p 视频 0.08 美元，也就是每分钟 4.80 美元。[2] 不过两边做出来的片子并不一样。同一部 <em>Last Train</em>，按 Claude 和 GPT-6.2 Astra 的盲评（满分 10 分），只拿到剧本的 H3 画面保真度 8.3、前后一致性 4.3，六个镜头里有四个偏离了剧本；Fable 的写实版是 4.8 和 7.8，六个镜头都对上了。[2] H3 一共生成了多少次，该研究没有给出。要回答本节开头那个问题，还得在相同的质量和控制精度下，把两边的账都记全。</p>
+ <p class="add">任务需要精确的物体位置时，不应让 Diffusion 靠反复采样去猜；任务需要自然的皮肤、毛发、复杂反射和不规则运动时，也不应让 LLM 靠反复写代码去重新发明视觉先验。什么时候从一边换到另一边、由谁来决定，留到第 3.4 节。</p>
+ <div class="section-label">Roadmap · 短期、中期、长期</div>
+ <h2 id="cn3">3. Short Term — Replace Blender：可编程、可控、高效的生成模型</h2>
+ <p>既然 Astra 已经能够用 Blender 搭场景、调镜头[42]，一个自然的问题是：能否训练出一个比 Blender 更适合它调用的生成模型？</p>
+ <p>这样的模型需要保留 Blender 级别的可控性，同时利用学习到的视觉先验，降低复杂视觉现象的构建成本。DiffusionRenderer 这类工作已经展示了其中一部分可能性。[12]</p>
+ <p class="add">NVIDIA 的 StreamRender-H3 是一个已经跑起来的例子：游戏的状态和规则由代码维护，画面交给一个蒸馏到两步的 H3 来渲染，在 8 块 GB200 上，每个流式步骤的 Diffusion 渲染耗时 218 毫秒。它目前只在一款赛车游戏上训练和测试，传给模型的是一张 13 类的语义图，外观由一张参考图和 Prompt 决定。[46] 这个接口离 Blender 级别的 Control Signal 还有不小的距离。</p>
+
+ <h3>3.1 图形学和生成模型怎么分工？</h3>
+ <p>计算机图形学提供了一个良好的参照：真实世界可以拆分为几何、材质、光照、相机、运动和渲染等部分，每一部分都有相对明确的数学结构和控制参数。</p>
+ <p>有了这种分解，就不必让单个模型从零学习所有关系。例如：</p>
+ <table><thead><tr><th>视觉现象</th><th>更合适的建模方式</th></tr></thead><tbody>
+ <tr><td>物体位置与相机轨迹</td><td>显式几何和参数化控制</td></tr><tr><td>刚体碰撞</td><td>物理模拟</td></tr><tr><td>人体骨骼与动作约束</td><td>结构化运动表示</td></tr><tr><td>皮肤和毛发细节</td><td>学习到的视觉先验</td></tr><tr><td>水面泡沫与复杂反射</td><td>物理机制与生成模型结合</td></tr><tr><td>复杂自然运动</td><td>生成式时序建模</td></tr>
+ </tbody></table>
+ <p>这种分工并不意味着把世界拆成互不相关的模块。真实世界中的因素高度耦合：人体姿态影响衣服形变，材质和光照共同决定外观，水流运动又受周围环境和物体交互的影响。因此，这里需要的是一种既可组合、又能保留重要依赖关系的表示。</p>
+
+ <h3>3.2 像用 Blender 一样控制场景</h3>
+ <p>即使能把 Prompt 写得很长，要让相机沿一条给定的曲线走，为什么还要先把这条曲线翻译成语言？</p>
+ <p>要让 LLM 控制一个复杂场景，就需要它能够分别指定：</p>
+ <ul><li>几何结构；</li><li>相机位置和运动；</li><li>材质属性；</li><li>光照条件；</li><li>人物姿态；</li><li>物体运动；</li><li>不同实体之间的交互关系。</li></ul>
+ <p>这种能力可以称为 Blender-level Control Signal。它的意义在于，LLM 不必直接生成所有视觉细节：场景中可以明确描述的部分由 LLM 通过结构化表示来控制，剩余的复杂视觉分布由 Diffusion 根据这些条件生成。</p>
+ <p class="add">RGB↔X 从一张室内图像估计法线、反照率、粗糙度、金属度和漫反射辐照度，也可以反过来用这些条件生成图像。[11] DiffusionRenderer 把这件事扩展到视频，还用到了相对深度和环境贴图。[12] NVIDIA Sana team 的实验还有一个细节：以 Fable 的相机环绕渲染作为引导时，MiniMax H3 对相机轨迹的跟随更准确，但也继承了 Fable 重建的头部的几何误差，人脸的身份受到了影响。[2] 引导信号不准的时候，模型应该照着画，还是用自己的先验去修正？</p>
+
+ <h3>3.3 重建得好，就能控制得好吗？</h3>
+ <p>NeRF 和 3D Gaussian Splatting 都是通过拟合观测图像来学习场景表示的重要方法。[5][6]</p>
+ <p>但光度重建质量高，并不意味着模型学到了一个可控的世界模拟。</p>
+ <p>在 NVIDIA Sana team 的灯塔重建实验中，3D Gaussians 在 22 个留出帧上的 PSNR 达到 31.9 dB，显式网格只有 23.4 dB；但一旦离开原始相机路径，前者就出现了明显的伪影。两者都能编辑，后者对光照的控制更可靠。[2]</p>
+ <p>还是这座灯塔。假设拍下来的所有照片里，光都从左边照过来。塔身右边暗一些，究竟是因为背光，还是因为那一块墙漆的颜色本来就深一些？两种解释都可能把原来的照片拟合得很好。把光源换到右边，区别就出来了。</p>
+ <p>生成模型也有类似的问题。无论在 Pixel Space 还是 Latent Space 里做 Diffusion，光把去噪的 MSE 降下来，并不能保证模型就学会了把材质和光照分开。如果希望 Astra 能单独调光照，训练时就可以给模型看一组这样的图。相机不动，材质不变，只有光源从左边移到了右边。</p>
+ <p class="add">这样的数据从哪里来？DiffusionRenderer 的作者用路径追踪渲染了 15 万段合成视频，每段都带有 G-buffer 和环境贴图的真值，光照旋转是这些视频里的运动类型之一。只用合成数据训练，正向渲染模型的画面会偏向合成风格，于是他们又用自己的逆渲染模型给 DL3DV10k 的 10,510 段真实视频标注 G-buffer，环境贴图另用现成的 DiffusionLight 估计，得到约 15 万个自动标注的样本，两类数据一起训练。[12] 第 1.1 节里 LLM 从视频中恢复相机、几何和材质的能力，能不能把这种标注做得更准？</p>
+
+ <h3>3.4 什么时候该调用 DiT？</h3>
+ <p class="add">两边的预算都是有限的。LLM 不可能一轮一轮地把细节写下去，Diffusion 也不可能一直重抽，直到碰巧抽中想要的那一条。下文把 LLM 调用的这个 Diffusion 模型简称为 DiT。</p>
+ <p class="add">NVIDIA Sana team 记录了 LLM 每一轮修改之后的累计花费和评分（评分方式同第 1.2 节，满分 10 分）。武术棍法做了七轮，第 5 到第 7 轮的累计花费从至少 454 美元涨到至少 620 美元，平均分停在 5.75；MiniMax H3 直接生成的两条视频是 7.25 和 6.75。[2] 该研究的总结是，误差能够度量、并且可以通过显式参数修正时，多花的测试时计算效果很好；剩下的差距如果要靠更丰富的视觉先验来补，收益就比较有限。[2]</p>
+ <p class="add">反过来，只写在 Prompt 里、条件并没有定住的要求，重抽也未必补得上。同一项研究让 H3 放下一只箱子、走开、再走回来：一个种子放下了箱子，回来时看到的却不是原来的位置；另一个种子画面对了，箱子却始终没有放下。[2] 要求一多，一次全中的机会就更小。在 Neural Rendering Compiler 的评测 VComBench 里，每个任务有三条或六条要求，由 GPT-6.1 Sol 逐条判定；原生的 H3 满足了全部要求的 66.5%，要求全部满足的任务只有 28.2%。[48]</p>
+ <p class="add">把“抽卡”做成系统的搜索，代价也不小。Ma 等人为每个 Prompt 搜索初始噪声，结论是把推理计算花在这样的搜索上，能大幅提高样本质量。不过具体到空间关系这一项，在 FLUX.1-dev 上用约 64 倍的采样计算，T2I-CompBench 的得分从 0.24 升到 0.32，这还是四种验证器里最好的一种（ImageReward）。[49]</p>
+ <div class="lede"><strong>The future is not a bigger CPU. It is a smarter system that knows when to use a GPU.</strong> 沿用第 2.1 节的类比，本文的判断是：什么时候调用 DiT，应该由 LLM 自己来决定。</div>
+ <p class="add">NVIDIA 的 CUDA 最佳实践指南在回答“什么该放到 GPU 上跑”时，列了几条考虑，其中包括：同一种操作要作用在大量数据上；数据在主机和设备之间传输是有代价的，每传一份数据，设备上做的计算要足够多才划算；数据最好一直留在设备上。[37] 照这个思路类比（这是本文的引申，不是指南的原意）：外观是同一种操作作用在大量像素上，适合交给 DiT；每调用一次，都要付出写条件、等采样、再看一遍的代价，所以交过去的应当是一整块 LLM 写不动的工作。放回第 3.1 节的分工里，新增的是一条停止规则：布局、机位、动作的时间点这些能够度量、能用参数写清楚的部分，由 LLM 定下来，并写成条件；皮肤、头发、自然的肢体动作这些写了几轮评分也不动的部分，就不必再往下写，交给 DiT。</p>
+ <p class="add">这样调用 DiT，抽卡的成分就小得多。结构由条件定下来，留给采样的主要是外观和细微的动作，这些地方有些差别本来就可以接受。前提是 DiT 确实按条件来，这是下一节的问题。LLM 也不必在代码里无限地 rollout 细节。</p>
+ <p class="add">已经有工作实现了其中的一部分。Coda-DaVinci 让代码 Agent 先判断一个任务要不要建 Blender 代理场景：需要精确控制结构或运动的任务走三维建模，以自然肢体动作为主、又不需要显式控制的任务直接交给视频模型；人物只建到粗粒度，更细的动作留给 Prompt 和视频模型。[50] Code-As-Policy 在图像任务上做了类似的路由：先由模型判断走哪条路线，是用代码画出二维或三维的草稿，还是只写文字方案，然后只调用一次生成模型。四个基准宏平均的严格准确率是 69.76%，和平均调用 1.3 到 2.3 次的像素重采样（69.63%）相当；把程序验证限制在三次以内、不行就退回文字方案，两个编辑基准上的平均延迟降了约 19%，整体效果没有下降。[51]</p>
+ <p class="add">不过在这些系统里，生成模型每一次都会被调用，Agent 决定的只是前面要不要写代码、写到多细；路由靠的是一段 Prompt 或者事先写好的规则，调用的成本也没有进入决策。[50][51] NVIDIA Sana team 在讨论两者结合时，把一个相近的问题称为关键问题：两者怎样配合，才能在不过度消耗测试时计算的前提下得到更好的画质和可控性。[2]</p>
+
+ <h3>3.5 条件给了，DiT 听不听？</h3>
+ <p class="add">LLM 决定调用之后，这一次调用值不值，取决于两件事：给 DiT 的条件它听不听，以及一次调用要等多久。粗略地说：</p>
+ <div class="eq"><span class="math">Cost per usable shot ≈ Cost per call ÷ P(usable | condition)</span><span class="where">加速采样降低前一项，精确控制提高后一项</span></div>
+ <p class="add">LLM-grounded Diffusion（LMD）把“LLM 写布局”和“生成模型按布局生成”这两步分开量过。在它自建的四类任务（否定、计数、属性绑定、空间关系）上，不给布局时，Stable Diffusion 1.5 的平均准确率是 37%；加上 LLM 写的布局，是 77% 到 81%。而这些布局本身，99% 以上是对的。该文据此认为，瓶颈在按布局生成图像这一步，也就是生成模型对条件的服从。[10]</p>
+ <p class="add">视频模型 H3 上也能看到同样的情况。StreamRender-H3 的作者在生成训练用的目标视频时发现，原生的 H3 生成到五秒左右，画面就不再紧跟语义视频（逐帧的语义图）和参考图，于是把每个 15 秒的片段拆成三段来生成。[46] NVIDIA Sana team 用 Fable 的无纹理渲染引导 H3 重新生成 <em>Last Train</em>，开场和结尾的远景守住了 Fable 的机位和调度，近景里 H3 仍然会自己加镜头、换角度。[2]</p>
+ <p class="add">服从条件的能力是可以训练出来的，至少对文字 Prompt 是这样。Flow-GRPO 用基于规则的奖励对 SD3.5-M 做后训练，训练 Prompt 由 GenEval 的官方脚本生成，并与测试集去重。GenEval 的 Position 一项从 0.24 升到 0.99，评测时用的仍是模型默认的 40 步推理设置。[21] 可以这样理解：“抽一组、挑一张”这件事，从推理挪到了训练。这样训练的代价留到第 4.4 节。</p>
+ <p class="add">精确控制也不等于把条件写得越细越好。PrevisWorld 比较了三档代理场景，从方块搭成的粗模到带细节的部件几何。六个视频模型平均下来，对代理场景的保真度从 3.97 升到 4.17，画面真实感却从 3.95 降到 2.96（1 到 5 分，由该文的自动评审 Agent 打分）。[52] Coda-DaVinci 的人工评分在 VGIF-Bench（以人和物体的运动、交互为主）上也有同样的趋势：代理场景从粗到细，自然度是 1.414、1.034、1.000，不建代理场景直接生成是 2.000（满分 3 分）；在另外两个基准上，带代理场景的自然度并不低于直接生成。[50] 第 3.2 节里 H3 照着 Fable 的渲染生成、连头部的几何误差也一并继承，是同一个问题的另一面。这样看，LLM 要决定的不只是什么时候调用，还有条件给到多细。</p>
+
+ <h3 id="cn-few-step">3.6 少几步采样，才放得进 Agent 的循环</h3>
+ <p>过去几年，视觉生成模型的主要进展来自扩大模型规模、增加训练数据和提升采样质量。这条路线是有效的，但随着视频分辨率、时长和模型规模持续增长，生成成本也在迅速上升。</p>
+ <p><strong>Generation Efficiency：</strong>在相同生成质量下，模型能否减少采样步数和推理计算？</p>
+ <p><strong>Learning Efficiency：</strong>在相同训练算力下，模型能否学到更多有效的世界知识？</p>
+ <p>两者相互关联。一个模型可能通过更长的训练获得更好的生成质量，但如果仍然需要大量采样步数，推理成本依然可能成为瓶颈。反过来，一个模型可以通过蒸馏实现少步生成，但如果它还没学会把材质和光照分开，采样再快，第 3.3 节那座灯塔的光照也未必调得对。</p>
+ <p>因此，模型规模、表示效率和生成效率应该放在一起考虑。表示的问题留到第 5 节讨论。就短期目标而言，除了上一节的精确控制，要解决的就是采样效率。</p>
+ <p>如果每调一次相机、换一次光照，都要等很久才能看到下一版，Astra 即使看得出哪里不对，又有多少机会把它改对？</p>
+ <p>Few-step Diffusion 的目标，是让模型用更少的步骤达到接近原始多步模型的生成质量。Progressive Distillation、Consistency Models 和 DMD 这些工作已经能做到几步甚至一步生成。[31][32][33] Flow Matching 则提供了重新设计生成路径的机会。[34]</p>
+ <p>步数之外，每一步的计算量也有压缩空间。比如，去噪初期细节还淹没在噪声里，可以等它们开始显现时再提高分辨率。[38] 生成 81 帧的 720p 视频，未蒸馏的 Wan 2.2 A14B 跑 40 步，在单张 B200 上平均去噪 1150.0 秒，约 19 分钟；蒸馏后的 Wan 2.2 Lightning 跑 4 步是 57.7 秒，Coarse-to-Sparse Diffusion 在同样的 4 步下再降到 20.0 秒。[39]</p>
+ <p class="add">蒸馏之后，条件还听不听？MotionStream 用轨迹控制视频里的运动，在 Wan 2.1（1.3B）上把模型蒸馏成因果的少步版本之后，速度从 0.79 FPS 提到 16.7 FPS，DAVIS 上的轨迹误差 EPE 从 5.35 升到 7.80，仍然低于表中其他可控基线的 17.41 到 91.64。[53] SolarRenderer 在 H3 上蒸馏到 4 步，比 50 步采样快 12.3 倍；在它的泛化基准上，自动指标里控制类指标的得分是 61.0，蒸馏前的 50 步版本是 57.8（满分 100）。[54] 就这两个例子而言，蒸馏之后控制精度的损失不大，或者没有。</p>
+ <p>这个方向的意义不限于推理加速。如果能够将一个高质量的多步生成模型蒸馏成少步模型，那么在相同的计算预算下，就可以进行更多次生成、更多轮反馈，并在更多组条件之间做比较。</p>
+ <p>例如，一个 Agent 原本只能生成一个候选结果并进行一次评价。现在它可以先试几个不同的机位，通过视觉理解模型选出一个，再围绕这个机位反复调整构图和光照。原本花在采样上的一部分计算，就可以用来优化 Control Signal。这里每一次变的是条件，不是随机种子。</p>
+ <p>训练时也是如此。如果生成成本下降，同样的计算预算就能支持更多次采样和评价，从而获得更丰富的偏好数据和奖励信号。这也可能让 Diffusion 的 RL 和后训练方法更容易规模化。[20][21]</p>
+
+ <h2 id="cn4">4. Mid Term — Co-evolution with LLMs：理解与生成相互促进</h2>
+ <p>中期的目标，是让两种模型在训练和推理过程中共同进化。其中包含三层关系：</p>
+ <ul><li>LLM 的感知能力越强，Diffusion 就能获得越好的条件、监督和评价。</li><li>Diffusion 作为 Realizer，帮助 LLM 将自己的理解转化为可观察、可验证的视觉结果。</li><li>生成、观察、修正和蒸馏产生新的训练数据，让双方都能持续进步。</li></ul>
+ <p>这可能是整条路线里最有研究价值的部分。</p>
+
+ <h3>4.1 Diffusion 只是个渲染器吗？</h3>
+ <p>闫俊杰说，可以把 DiT 看成语言模型的 Realizer。[30] 这个分工在工程上很有用，但不应该成为对 Diffusion 能力的定义。</p>
+ <p>Diffusion 本身也可能学习到 LLM 尚未掌握的视觉规律。它产出的成对数据可以反过来训练 LLM，生成目标本身也可能增强理解。</p>
+
+ <h3>4.2 从认出玻璃杯到画出玻璃杯</h3>
+ <p>以玻璃杯为例：一个模型可以通过图像理解任务识别玻璃杯，判断杯子在桌面上，并回答光线经过玻璃时会发生什么。但如果要求它生成一个真实的玻璃杯场景，它还必须处理折射、反射、焦散、透明度、遮挡和复杂环境光之间的关系，而这些关系在单纯的识别任务中不一定会得到充分监督。</p>
+ <p>生成目标迫使模型把抽象概念落实到一个完整的视觉结果中。这意味着生成任务可能为模型提供一种不同于传统理解任务的学习信号。</p>
+
+ <h3>4.3 学着画图，能帮模型解几何题吗？</h3>
+ <p>同一批额外的几何图数据，是让模型用文字去描述，还是让它学着把图画出来？Wu 等人做了这组对照。在 Geometry3K 上，只做理解是 59.90 分，增加文字描述是 63.56 分，加入生成目标是 65.39 分。在 PGPS9K 上，文字描述反倒略好，73.90 比 73.40。[29]</p>
+ <p>在 SVG 任务中，联合训练让图像转 SVG 的分数从 80.64 提升到 81.70，SVG 转图像从 80.21 提升到 86.52。这里用的是 UniSVG 综合 SSIM、LPIPS 和 CLIP 相似度的评分。[29]</p>
+ <p>Wu 等人的研究同时指出了一个重要限制：如果把理解和生成目标直接放到同一条计算路径上，两者可能相互竞争，其中一个目标会占据主导地位。他们的做法是把理解用的视觉 Token 留在语言分支，把生成用的视觉 Token 交给一个专门的分支，同时加入了掩码重建任务。[29]</p>
+
+ <h3>4.4 理解能力如何影响生成效果？</h3>
+ <p>把 Diffusion 的中间特征和预训练的视觉理解表示对齐，可以加快生成模型的训练。[15] 除了表示上的对齐，更强的理解能力至少还能从三个方面帮到生成，这与 Wang [1] 列出的描述、评价和规划三条通道大体对应。</p>
+ <p>第一，提供更准确的 Caption 和条件信息。一个简单的 Caption 可能只有一句“A woman walking in a city.” 更丰富的描述则可以包括人物外观、服装、动作速度、空间关系、相机位置、环境光照以及人物与其他物体之间的交互。更准确的描述意味着更强的监督信号。DALL·E 3 的研究已经表明，用更强的模型重新描述训练数据，可以改善生成模型的指令遵循能力。[4]</p>
+ <p>第二，提供更可靠的评价信号。Diffusion 的后训练越来越依赖 Reward Model 和强化学习。[20][21] 模型除了要判断图像是否符合语义，还要判断空间关系、人物动作、视觉细节以及编辑区域是否正确，而更强的理解模型有可能提供更丰富的评价信息。</p>
+ <p class="add">风险也出在这里：评价者的盲区会成为生成模型的盲区，也可能出现 Reward Hacking。[1] Flow-GRPO 有一组很直观的对照。在 SD3.5-M 上做组合图像生成，加不加 KL 约束，GenEval 都是 0.95。换到 DrawBench 上看图像质量，加了 KL 的 DeQA 分数是 4.01，没加的只有 2.77。[21] 用 Wang [1] 的话说，怎么评测“眼睛”，可能和怎么评测“手”一样重要。</p>
+ <p>第三，提供更好的结构化控制。LLM 已经可以把自然语言转换成带边界框和对象描述的场景布局，再传给生成模型。[10] 沿着这个思路，还可以进一步指定相机轨迹和运动条件。</p>
+
+ <h3>4.5 把两个 Loss 加起来就够了吗？</h3>
+ <p>要让理解和生成共同提升，只把两个 Loss 简单相加是不够的。例如：</p>
+ <div class="eq"><span class="math">ℒ<sub>understanding</sub> + <var>λ</var> ℒ<sub>generation</sub></span></div>
+ <p>这个形式很简单，但两个任务可能需要不同的表示和计算路径：理解任务需要关注语义、关系和抽象概念；生成任务需要保留大量视觉细节，并学习高维连续分布。</p>
+ <p>因此，更合理的方向可能是共享语义表示，同时保留专门的生成分支和理解分支。统一不必以牺牲不同任务的归纳偏置为代价。</p>
+
+ <h3>4.6 让理解和生成相互验证</h3>
+ <p>未来的系统或许可以考虑联合建模：</p>
+ <div class="eq"><span class="math"><var>p</var>(<var>l</var>, <var>w</var>, <var>z</var>, <var>x</var>)</span><span class="where"><var>l</var>：语言表示；<var>w</var>：结构化世界表示；<var>z</var>：视觉 Latent；<var>x</var>：最终视觉观测</span></div>
+ <p>这些变量应该能够相互预测、相互验证，并在训练过程中共同优化。例如，模型生成一段视频之后，可以重新理解视频中的人物位置、物体关系、光照方向和运动轨迹，再将这些信息反馈给生成过程；反过来，理解模型生成的世界状态也可以成为生成模型的条件。</p>
+ <p>当然，这不一定意味着所有模块都要融合成一个单体架构：模块化系统、共享表示和端到端联合训练都值得探索。[22][23][24]</p>
+ <p class="add">Wu 等人做过一组受控对比：从同一个检查点出发，用同一批需要推理的图像编辑数据，端到端的统一模型在 RISEBench 上是 18.88 分，规划器加执行器的流水线是 16.66 分；在 KRIS-Bench 上是 68.33 比 66.48。作者的结论是，端到端在这类任务上可以带来优势。不过从这张表看，差距不大，RISEBench 的 Logical 一项还是流水线更高，11.76 比 9.41。在那条流水线里，规划器交给执行器的只有一条文字编辑指令。[29] 如果传递的是结构化的 Control Signal，生成之后还能再看一遍，结论会不会不同？“LLM 规划、Diffusion 执行”这种分工，本身也是一个需要检验的假设。</p>
+ <h2 id="cn5">5. Long Term — Beyond Diffusion：表示学习与下一代建模范式</h2>
+ <p>Diffusion 背后的建模方式，比它今天被使用的方式要大得多：它建模的是高维连续空间上的分布。离散的符号序列只是世界信息中被高度压缩过的一小部分，而图像、视频、声音、运动和物理状态中的许多变化，都适合用高维、密集的连续信号来建模。能够直接建模连续分布，意味着面对的是信息量大得多的那一部分世界。</p>
+ <p>本文的判断是，<strong>Diffusion 这类连续生成模型，是一种比语言建模覆盖面更大、潜在上限更高的建模形态</strong>。它今天看起来不如 LLM 通用，也不如 LLM 聪明，更多是受限于算力和发展阶段，而非这种建模方式本身。</p>
+ <p>因此，长期要寻找的是更好的连续信号表示、更有效的学习目标和更高效的生成范式，它最终未必还叫 Diffusion。这个判断可能是错的；但即使它最终没有实现，前两个阶段也已经足以支撑继续研究 Diffusion 的价值。</p>
+
+ <h3>5.1 从条件生成到联合建模</h3>
+ <p>如果目标是建立真正的多模态 World Model，那么只学习文本条件下的图像或视频生成分布是不够的。例如：</p>
+ <div class="eq"><span class="math"><var>p</var>(<var>x</var><sub>visual</sub> | <var>c</var><sub>text</sub>)</span></div>
+ <p>一个更完整的建模目标可能是：</p>
+ <div class="eq"><span class="math"><var>p</var>(<var>c</var><sub>text</sub>, <var>w</var><sub>world</sub>, <var>x</var><sub>visual</sub>)</span><span class="where"><var>c</var><sub>text</sub>：语言及抽象语义；<var>w</var><sub>world</sub>：实体、关系、几何和动态等世界状态；<var>x</var><sub>visual</sub>：图像或视频观测</span></div>
+ <p>这三个变量之间应该能够相互预测和约束：语言提供抽象概念和组合能力，视觉观测提供真实世界的感知信息，世界表示则负责把两者连接起来。</p>
+ <p>关键问题在于：如果直接将所有图像和视频数据交给一个模型，仅靠弱监督甚至无监督的生成目标，它能否高效地学习这些复杂关系？</p>
+
+ <h3>5.2 画面很逼真，动作却对不上</h3>
+ <p>一张高清图像包含的信息量远超一句文本描述，一段视频还需要额外建模时间维度、物体恒存性、运动、遮挡和交互。不同类型的信息在统计性质上差异很大，例如：</p>
+ <ul><li>物体类别具有较强的离散语义结构；</li><li>几何和空间关系具有连续性；</li><li>材质和光照包含大量局部统计；</li><li>人体动作和自然运动具有复杂的时序依赖；</li><li>多物体交互还需要满足一定的物理约束。</li></ul>
+ <p>如果缺少合理的表示和归纳偏置，模型就需要自己从大量混合在一起的视觉观测中寻找这些规律。由此带来的问题是，模型很容易在低层视觉统计上花费大量计算，却没有充分学到人们关心的高层结构和动态规律。例如，一个视频模型可能生成很复杂的纹理和局部运动，但在长时间尺度上仍然无法保持物体身份、动作逻辑和物理一致性。</p>
+ <p class="add">Kang 等人在二维物体运动和碰撞的仿真视频上从头训练视频 Diffusion：分布内的预测很准，一到分布外就失败了。模型更像是在套用最接近的训练样例，参照时优先看颜色，其次是大小，再次是速度，最后才是形状。[47] 这是小模型在合成数据上的结果，不能直接推到大规模预训练的视频模型上，但它与上面的担心是一致的：模型未必会从视频里归纳出规律。</p>
+ <p class="add">NVIDIA Sana team 的例子里，给 MiniMax H3 一张首帧和一段文字，要求它按时完成十个动作。换了两个随机种子，每次都只有五个动作准时。再给它看一遍 Fable 的无纹理渲染，动作顺序就跟得准多了。[2] 这说明推理时给什么条件很重要，也是第 3.4 节那个判断的一个例子：换种子补不上的，要靠条件来定。至于训练时模型把多少容量花在了纹理上，单凭这个结果还看不出来。</p>
+
+ <p>一个更合理的方向是把世界拆分成不同层次：已经可以准确表示的部分，尽量使用显式结构；复杂、难以参数化的视觉分布，则交给生成模型学习。</p>
+
+ <h3>5.3 Grounded Compositional World Space</h3>
+ <p>视觉概念的组合泛化应该发生在哪里？一个可能的方案是在 Language Space 中完成组合，因为语言天然具有很强的组合能力：</p>
+ <div class="eq"><span class="math">Red Car + Behind a Tree → A Red Car Behind a Tree</span></div>
+ <p>但一句“树后面有一辆红色的车”，并没有告诉我们树挡住了车的哪一部分。另一个方案是在 Visual Latent Space 中完成组合，然而视觉 Latent 并不天然具有可以线性组合的语义结构：人物身份和服装、物体形状和材质、光照和表面反射、人体运动和相机运动，都可能在 Latent Space 中相互耦合。</p>
+ <p class="add">组合生成的评测显示，文生图模型在属性绑定、空间关系和计数上仍然会系统性地出错[8]；对比学习得到的图文表示，很多时候更像一个“词袋”，对词序和关系不敏感[9]。</p>
+ <p>因此，第三种方案可能更可取：建立一个和视觉观测对齐、同时具有结构化组合能力的中间表示，可以抽象成：</p>
+ <div class="eq"><span class="math"><var>W</var> = (<var>O</var>, <var>A</var>, <var>R</var>, <var>G</var>, <var>M</var>)</span><span class="where"><var>O</var>：实体；<var>A</var>：属性；<var>R</var>：关系；<var>G</var>：空间和几何；<var>M</var>：运动和动态</span></div>
+ <p>这个表示不一定是显式 Scene Graph，也可以是结构化 Token、连续向量或者混合表示，关键是它应该支持真正的组合操作。例如：</p>
+ <div class="eq"><span class="math"><var>W</var><sub>1</sub> = Person + Walking</span><span class="math"><var>W</var><sub>2</sub> = Rainy Street + Night</span><span class="math"><var>W</var><sub>3</sub> = <var>W</var><sub>1</sub> ⊕ <var>W</var><sub>2</sub></span></div>
+ <p>组合出来的场景可能从未在训练数据中完整出现过，但模型仍然应该能够合理地生成它。</p>
+ <p class="add">这个方向已经有雏形。一类工作先让 LLM 把文本规划成带边界框的布局，再让 Diffusion 在布局的约束下生成[10]；NVIDIA Sana team 的实验则把代码搭建的无纹理场景作为条件交给视频模型[2]。两种做法都在语言和像素之间插入了一层显式的、可组合的中间状态。但这层状态目前还很稀疏，主要是布局、深度和相机，距离覆盖属性、关系和动态还有很大差距。</p>
+ <p>不过，组合泛化并不意味着完全解耦。真实世界中的因素存在大量统计依赖和物理约束，目标是让模型既能控制重要因素，又不破坏它们之间的关系。</p>
+
+ <h3>5.4 选视觉 Tokenizer，光看重建质量够吗？</h3>
+ <p>视觉 Tokenizer 通常被看成一个独立模块：先训练 VAE 或 VQ 模型压缩图像，再训练 Diffusion 模型学习 Latent 分布。[7] 这种工程分工很方便，但容易让人忽略一个事实：生成模型学习的并不是原始视觉世界，而是 Tokenizer 定义出来的表示空间。</p>
+ <div class="eq"><span class="math"><var>z</var> = <var>E</var>(<var>x</var>), &nbsp; <var>x̂</var> = <var>D</var>(<var>z</var>)</span><span class="where">生成模型最终学习的是 <var>p</var><sub><var>θ</var></sub>(<var>z</var>)</span></div>
+ <p>哪些信息被保留、哪些信息被压缩、不同视觉概念在 Latent Space 中如何组织，都受 Encoder 和 Decoder 的影响。因此，Tokenizer 决定的不只是压缩率，也在一定程度上决定了模型的学习难度。适合语义理解的表示不一定适合高保真生成；保留大量像素细节的表示，也不一定适合高效的语义推理和时序建模。</p>
+ <p class="add">固定训练预算，增加每个 Latent Token 的通道数，重建可能变好，生成反而变差。让 Latent 和视觉基础模型的特征对齐，可以缓解这个问题。[16] 联合训练也有讲究。REPA-E 发现，直接用 Diffusion Loss 更新 VAE，效果反而会变差，换成表示对齐的信号来更新就好得多。[17] RAE 则保留预训练的表示编码器，另外训练解码器，再让 DiT 适应高维 Latent。[18]</p>
+ <p>DA-VAE [19] 里有一个很直接的例子。ImageNet 512×512 上，把细节对齐的 Loss 权重从 0 调到 0.5，重建的 PSNR 从 29.23 dB 降到了 28.53 dB，生成的 FID-10k 却从 16.37 改善到了 9.27（无 CFG）。如果只看重建的 PSNR，恰好会选错。</p>
+ <p>未来的视频 Tokenizer 还需要保留物体恒存性、运动、状态变化、长时间依赖、物理交互和跨视角一致性。下一阶段 Scaling 的重要机会，可能就在于将 Tokenizer、生成模型和训练目标放在一起优化，而不只是关注生成器本身的规模。</p>
+
+ <h3>5.5 接下来值得研究的四个方向</h3>
+ <p><strong>更好的表示。</strong>下一代视觉模型需要更好地统一语义、几何、运动和视觉细节。</p>
+ <p><strong>更好的归纳偏置。</strong>几何结构、物理规律、时间一致性和因果关系，都可以提供有价值的归纳偏置。研究者需要回答以下问题：哪些信息应该显式建模，哪些信息应该从数据中学习，哪些关系需要通过结构化监督来约束，以及哪些因素必须联合建模、不能简单拆分。</p>
+ <p><strong>更好的学习目标。</strong>如果目标是建立一个能够理解和模拟世界的系统，那么传统的 Reconstruction Loss、Diffusion Loss 和 Flow Matching Loss [34] 可能并不足够，还需要考虑 Perceptual Similarity、Temporal Consistency、Physical Correctness、Semantic Consistency、Action-conditioned Prediction 和 Compositional Generalization。</p>
+ <p><strong>更高效的生成。</strong>除了减少采样步数，视频模型还有一个问题，生成下一帧时，有没有必要把前面每一帧的每一个 Token 都重新看一遍？CodecMem 尝试用运动补偿压缩这部分历史信息。[40]</p>
+ <h2 id="cn6">6. Conclusion：Astra 需要什么</h2>
+ <p>回到开头的问题：Maybe Astra is all you need. But what does Astra need? 这里给出的回答是，它需要一个比 Blender 更适合它调用的生成模型，一个能和它一起进步的合作者，以及一种能够直接面对连续世界的建模方式。</p>
+ <p>LLM 越强，研究者就越有机会重新思考视觉生成模型应该怎样训练、应该学习什么，以及它们能否反过来增强 LLM 本身的世界表示。</p>
+ <p><strong>Diffusion 的下一个阶段，不应该只是生成得更好，而应该是控制得更精准、采样得更高效，并且真正参与到多模态智能的形成过程中。</strong></p>
+</section>
+
+<section class="lang" id="en" lang="en">
+ <div class="section-label">English Version · Research Perspective</div>
+
+ <h2 class="abstract-h" data-sec="0" id="en0">Opening · Abstract</h2>
+ <p>On the day GPT-6.3 Astra was released, OpenAI uploaded a <a href="https://www.youtube.com/watch?v=i-dwTuumiPA" target="_blank" rel="noopener">video</a> titled “GPT-6.3 Astra made this entire video”. Its description opens with this line:</p>
+ <blockquote><p>GPT-6.3 Astra is all you need.</p></blockquote>
+ <p>Models of this generation already show fairly strong visual understanding, code generation and scene reconstruction: given a video, such a model can try to recover the geometry, camera motion and physical relations in it; given a scene description, it can write SVG, Three.js or even a Blender script to build the scene. Many researchers in visual generation have therefore started to wonder whether diffusion is still worth studying.</p>
+ <blockquote><p>Maybe Astra is all you need. But what does Astra need?</p></blockquote>
+ <p>The value of diffusion does not come from LLMs being insufficiently smart; it comes from the fact that the visual world contains some high-dimensional, continuous, dense distributions that are expensive to compute and worth learning and handling with a dedicated generative model. The crown-shaped splash when a drop hits water, the continuous folds of silk under gravity and the complex optics of sunlight passing through a translucent material all belong to this class. This information is not a footnote to world knowledge but part of the world itself.</p>
+ <p>What diffusion research has long hoped for is a source of more precise, richer and more structured control signals. A model has now appeared that understands the visual world, writes code, builds 3D scenes and inspects generated results. <strong>Diffusion’s strongest competitor may turn out to be exactly the collaborator it has been missing.</strong></p>
+ <p>This piece attempts to lay out a diffusion research roadmap for the Astra era.</p>
+ <ul><li><strong>Short term, Replace Blender:</strong> train a generative model that is better suited for Astra to call than Blender, one that keeps Blender-level controllability, uses learned visual priors to lower the cost of building complex visual phenomena, and is efficient enough, with Astra itself deciding when to call it.</li><li><strong>Mid term, Co-evolution:</strong> let LLMs and diffusion evolve together in training and at inference. Understanding gives generation its conditions, supervision and evaluation, generation turns understanding into visual results that can be observed and verified, and the data the loop produces keeps both sides improving.</li><li><strong>Long term, Beyond Diffusion:</strong> look for a better representation of continuous signals, more effective learning objectives and a more efficient generative paradigm.</li></ul>
+ <p class="note"><strong>Keywords:</strong> Diffusion Models, LLM Agents, Visual Intelligence, World Modeling, Multimodal Learning, Representation Learning, Efficient Generation, Few-step Diffusion</p>
+ <div class="toc"><strong>Contents</strong><ol>
+  <li><a href="#en1">The Astra Moment</a></li><li><a href="#en2">Why Do We Still Need Diffusion?</a></li><li><a href="#en3">Short Term: Replace Blender</a></li><li><a href="#en4">Mid Term: Co-evolution with LLMs</a></li><li><a href="#en5">Long Term: Beyond Diffusion</a></li><li><a href="#en6">Conclusion</a></li>
+ </ol></div>
+
+ <div class="section-label">Background</div>
+ <h2 id="en1">1. The Astra Moment: Taking the Shock Seriously</h2>
+
+ <h3>1.1 General intelligence has already entered visual generation</h3>
+ <p>For the past several years, visual generation largely followed a fairly independent path: design a dedicated architecture, train VAE and VQ tokenizers, build a Diffusion Transformer, then improve generation quality by scaling data, parameters and compute.</p>
+ <p>That situation is changing. LLMs are beginning to show strong visual understanding: they can identify scene structure, reason about physical relations, recover 3D geometry, and directly write code that generates visual content. Tools such as SVG, HTML, Three.js and Blender provide ready-made generation interfaces. Compared with generating pixels directly, code is clearly structured, precisely controllable, easy to modify, and reproducible.</p>
+ <p>Qwen-SVG goes further and explores representing images, animation, text and sound in SVG code. It uses an extension for audio, decoded in JavaScript at playback. [3] The NVIDIA Sana team’s recent study <em>Can LLMs Replace Video Diffusion Models?</em> demonstrates this route more systematically: it uses Fable 5.2 to recover scene structure, geometry, camera motion and materials from video, and then to generate interactive scenes. [2]</p>
+ <p>On Desk, the camera errors of Fable 5.2 and VGGT, a dedicated 3D reconstruction model, were 0.7% and 0.8% of the span of the camera path. On Barbershop both were 2.0%. From 21 seconds of gameplay, Fable rebuilt a playable SuperTux level and reproduced 63 of 64 events. On a Newton’s cradle, six parameters fitted to the first four seconds predicted all eight collisions in the next four. [2]</p>
+ <p>OpenAI showed Astra an AI-generated video of a tennis rally. The only camera was behind the server. How high above the net was the ball as it crossed? From the motion of the ball and the sound of each hit, Astra estimated its trajectory in 3D. We can now <a href="https://openai.com/index/introducing-gpt-6-3-astra/#visual-and-audio-intelligence:~:text=Reconstructing%20a%20tennis%20rally" target="_blank" rel="noopener">watch the same point again from another angle</a>. [41]</p>
+ <p>In <em>Vesper House</em>, the camera moves in from across the pool, brings the raindrops on the glass into focus and passes through the window into the room. Astra even built the house itself in Blender from a text prompt.</p>
+ <figure class="post-film">
+  <figcaption class="note"><a href="https://developers.openai.com/showcase/vesper-house" target="_blank" rel="noopener"><em>Vesper House</em></a> · Thomas Ricouard, OpenAI [42]</figcaption>
+ </figure>
+ <p>The question that matters is this: once a model can understand a scene, recover its structure and generate a program, is a model dedicated to learning visual distributions still needed? This essay argues that such a model remains necessary, because knowing how a scene should be constructed and being able to efficiently generate what that scene really looks like are two different abilities.</p>
+
+ <h3>1.2 Letting the model see what it has generated</h3>
+ <p>One line in the <em>Vesper House</em> prompt is particularly interesting. Along with designing the house and planning the shot, Astra was asked to “render previews, critique your own work and refine it”. [42]</p>
+ <p>Once it has a render, the model can check whether the characters are in the right place, whether the occlusion between objects is plausible, whether the camera angle is as intended and whether there are problems with the lighting. It can then edit the code, render again and check again.</p>
+ <p>Wang [1] gives a pixel-cat example: the LLM generates an image character by character, finds the visual errors in its original code once the image is rendered, and corrects them by looking at the result.</p>
+ <p><strong>Generating a result and judging whether a result is correct may be problems of very different difficulty.</strong></p>
+ <p class="add">Still, another look does not always lead to a better result. The NVIDIA Sana team had Claude and GPT-6.2 Astra rate each round on a scale of 0 to 10. The mean scores over three rounds were 6.25, 7.75 and 8.75 for the Newton’s cradle, but 3.25, 6.75 and 6.50 for the close-up in <em>Tears of Steel</em>. [2] When two balls collide at the wrong time, one can measure the error in frames and adjust the parameters. Once a face looks almost right, which parameter should one change to get the last little bit right?</p>
+
+ <h3>1.3 Distilling the refined result back into the model</h3>
+ <p>The high-quality results obtained through many rounds of refinement can be collected and distilled back into the model. This resembles chain-of-thought distillation in language models: the model is first allowed to find a better answer through a longer reasoning process, and these high-quality results are then turned into training data, so that the model can later produce directly, in fewer steps, what used to require many rounds of reasoning. AlphaGo Zero follows the same idea: search finds a better policy, the policy network is trained to fit the search result, and the two improve in alternation. [28]</p>
+ <p>What is distilled should not be only the final RGB image; it can also include the refined scene representation, the control parameters, the motion trajectories, and their correspondence to the final visual result. Every correction from a rough result to a high-quality one can yield training data of this kind:</p>
+ <div class="eq"><span class="math">(Initial Representation, Refined Representation)</span><span class="math">(Control Signal, Final Visual Output)</span><span class="where">The first trains the understanding and planning model to give a better initial representation directly; the second trains the generative model to respond better to complex control conditions</span></div>
+
+ <h3>1.4 What Astra needs: the ceiling of this path depends on the tools in hand</h3>
+ <p>If the agent can only call SVG, Three.js or a traditional renderer, then however strong its perception and reasoning are, the final result remains bounded by what those tools can express: the agent can keep adjusting geometry, material and lighting parameters, but it cannot necessarily produce complex visual detail that the renderer itself cannot express.</p>
+ <p class="add">The <em>Vesper House</em> page carries a credit line: the material scans and the sky photograph come from Poly Haven. [42] At least some of the film’s surfaces, and its sky, were thus captured from the real world rather than written in code.</p>
+ <p>If an LLM could call a diffusion model that accepts Blender-level control signals, the situation would be fundamentally different. The LLM would still construct the scene, specify geometry, control the camera, plan motion and organize the relations between objects, but the final visual result would no longer be limited by what a traditional renderer can express: diffusion could generate skin, hair, cloth, water, complex reflections and natural deformation from these structured conditions.</p>
+ <p class="add">The NVIDIA Sana team tried this on the short film <em>Last Train</em>. Fable built the scenes and MiniMax H3 used them as guides to generate each shot again. Fable watched those shots and went back to revise its code. The framing stayed the same, but the clothing, materials and lighting changed.</p>
+ <figure class="post-film">
+  <figcaption class="note"><a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#guided-rounds" target="_blank" rel="noopener"><em>Last Train</em></a> · NVIDIA Sana team [2]<br>Both sides show Fable 5.2’s second pass. Only the version on the right used H3’s footage.</figcaption>
+ </figure>
+ <p>This goes beyond adding a generation tool to an LLM; it offers a chance to form a mutually reinforcing closed loop:</p>
+ <div class="eq"><span class="math">Understand → Construct → Generate → Perceive → Refine → Distill</span></div>
+ <div class="section-label">The Case</div>
+ <h2 id="en2">2. Why Do We Still Need Diffusion?</h2>
+
+ <h3>2.1 Generality does not imply computational efficiency</h3>
+ <p>LLMs today are reminiscent of the period in computing when the CPU had just appeared. They are already general enough to understand all kinds of tasks, to call mature toolchains, and, by writing code, to enter territory that used to belong to other specialties.</p>
+ <p>A CPU is designed around complex control flow and low latency: branch prediction, out-of-order execution and multi-level caches let it run complicated, irregular programs efficiently. A GPU is designed around parallel throughput: a large number of compute units, data parallelism and high-bandwidth memory make it suited to having hundreds or thousands of threads perform similar operations at the same time. [37]</p>
+ <p>The division of labor between CPUs and GPUs comes mainly from hardware architecture and the way instructions are executed. Between LLMs and diffusion it comes from the model’s representation space, training objective and inductive bias. What deserves study is which information should be learned by the general model, which should be handed to a dedicated generative model, how information should pass between the two, and when the work should be handed over.</p>
+ <p>Take the drop of water from the opening. To simulate the splash it makes, even with a GPU we still have to solve the equations of fluid motion step by step. The interesting thing is that the real world has already “run” the laws of physics. Point a camera at the splash and we have a video.</p>
+ <p>From many such videos, a diffusion model can learn how water tends to splash. It can draw on what it learned every time it generates a new splash, spreading the cost of training across many samples. Of course, generating a convincing splash is a long way from predicting where every droplet will land this time.</p>
+ <div class="lede"><strong>The GPU did not replace the CPU. It changed what computers could afford to compute.</strong> If generating video gets cheap enough, Astra may be able to revise a shot as often as it revises code today.</div>
+
+ <h3>2.2 Diffusion may still be in its own early stage</h3>
+ <p>Doom was rendered in software on the CPU, and so was Quake when it shipped in June 1996. The 3dfx Voodoo accelerator card went on sale late that year. It was a 3D-only add-in board that still needed a separate 2D card. [43]</p>
+ <p>Programmable shading languages were already in use in offline rendering around 1990. [36] About a decade later, the GeForce 3 brought programmable vertex and pixel shaders to consumer graphics cards. [43]</p>
+ <p>The GeForce 8800 GTX of November 2006 switched to a unified shader architecture and was among the first cards to support CUDA. [43] In 2012 AlexNet was trained for five to six days on two GTX 580 gaming cards. [35] It took 16 years to get from Voodoo to AlexNet.</p>
+ <p>A graphics card from the fixed-function era could not define the ceiling of the GPU, and today’s text-to-image models cannot define the ceiling of diffusion either.</p>
+ <p>The GPU went from accessory to infrastructure because its interface opened up and its cost kept falling. For diffusion to leave its early stage, the same two conditions are needed: a sufficiently rich control interface, and sufficiently efficient sampling.</p>
+
+ <h3>2.3 How much does a single prompt leave out?</h3>
+ <p>Take the prompt “A person walks through a rainy street at night.” The sentence already fixes the person, the weather, the time and the basic action, but a real video contains a great deal more:</p>
+ <ul><li>how raindrops change shape when they land on different materials;</li><li>the reflections of different light sources on wet ground;</li><li>the continuous deformation of clothes and hair as the person walks;</li><li>occlusion between the person and surrounding objects;</li><li>the relative motion of the camera and the person;</li><li>how different materials reflect, absorb and scatter light.</li></ul>
+ <p>Of course we can specify the color of the streetlight. But what about its reflection in a puddle, broken up by one raindrop after another? How much of that do we write into the prompt?</p>
+ <p>Wang [1] subdivided a 256×256 photograph with a quadtree and wrote each leaf as an SVG rectangle. At about 35 dB PSNR, the SVG took about 700 KB and the JPEG about 9 KB. Even after gzip compression the SVG still took 83 KB.</p>
+ <p>The CLIP text encoder used by some early text-to-image models had a context length of just 77 tokens, including the start and end tokens. By Wang’s estimate [1], with a vocabulary of about 49,000 tokens, 77 tokens carry at most about 1200 bits, or roughly 150 bytes, while the photograph in the previous paragraph still takes about 9 KB as a JPEG. Even when a stronger language model takes its place, the language channel cannot be assumed to naturally carry all the information in an image: the vast majority of the visual detail in an image never reaches the generative model through a linguistic description.</p>
+
+ <h3>2.4 The ceiling of Code2Video is also bounded by its representation</h3>
+ <p>Code2Video can be abstracted as:</p>
+ <div class="eq"><span class="math"><var>x</var> = <var>R</var>(<var>θ</var>, <var>t</var>)</span><span class="where"><var>θ</var>: scene parameters, including geometry, materials, lighting and camera; <var>t</var>: time; <var>R</var>: the rendering process; <var>x</var>: the final video frame</span></div>
+ <p>This formulation is well suited to scenes whose geometry is explicit and can be parameterized: where a character stands, how the camera moves and how objects move can all be controlled with explicit parameters.</p>
+ <p>A real face is more than a 3D mesh: it also has skin texture, hair, subsurface scattering, subtle expression and a complex response to light. A water surface is likewise more than a geometric surface: it also has fluid motion, foam, refraction, reflection and irregular deformation.</p>
+ <p>A program can of course keep growing and add more detail to the renderer, but that amounts to continually increasing the complexity of the explicit representation and the simulation machinery. Wang [1] also points out that the visual ceiling of code generation is bounded by its underlying representation and tools.</p>
+ <p class="add">An agent can also build its own tools. OpenAI notes that in persistent mode Astra can write a custom renderer for an animation. [41] One experiment by the NVIDIA Sana team offers a point of reference. Given a single frontal image, Fable painted the unseen side views of the face with about 70,000 programmable brushstrokes, using neither a 3D head model nor a pretrained generator, and from round 5 it also learned facial transformations from frontal and profile photographs in Ava-256. On held-out identities, the error in feature positions fell by about two thirds. By round 8, at a cumulative cost of $559, the result had a mean rating of 5.25 out of 10 from Claude and GPT-6.2 Astra, against 8 for the diffusion model Qwen-Image-Edit. The study’s own finding is that additional data helps with geometric changes, while realistic skin and hair remain hard. [2] This is, of course, a single experiment.</p>
+
+ <h3>2.5 Diffusion learns directly from visual observation</h3>
+ <p>Diffusion learns visual statistics directly from images and video, without first translating everything into language. It can learn the textures, materials, deformations, lighting and motion patterns that are hard to describe explicitly.</p>
+ <p>Pretrained diffusion models have also shown some abilities beyond plain generation. For example, their intermediate features yield semantic correspondence across images; after fine-tuning on synthetic data they can estimate monocular depth on unseen real datasets. Given a first frame and a text instruction, a video generation system can even perform some segmentation, edge detection and simple physical inference tasks. [13][14][25]</p>
+
+ <h3>2.6 From a few lines of code to a single frame</h3>
+ <p>Two notions need to be kept apart here: how much information it takes to describe a visual scene, and how much computation it takes to actually generate it. The two are not equivalent.</p>
+ <p>The Navier-Stokes equations fit on one line, but in the classical estimate for direct numerical simulation of homogeneous isotropic turbulence, the grid size grows roughly as the large-scale Reynolds number to the power 9/4. The work for one large-eddy turnover time grows roughly as its cube. [44] The rendering equation is also a single line [26], but it can take many more samples just to reduce the noise in the shadows of a path-traced image with caustics and subsurface scattering.</p>
+ <p class="add">In Wang’s example [1], what is expensive is describing a photograph with a large number of rectangles. In a physical simulation the laws and scene parameters may have a short description. The expensive part is unfolding it into observations. This brings to mind Bennett’s notion of logical depth. Among programs within a given length of the shortest description of an object, how quickly can the fastest one produce it? [27] A slow simulator of course does not rule out another equally short program that runs quickly.</p>
+ <p>Wang [1] did the arithmetic for “software rendering”: if an LLM outputs an image pixel by pixel, at one token per pixel and 100 tokens per second, a 1024×1024 image is a million tokens, or about 3 hours, and one second of 1080p video at 24 frames per second is about 50 million tokens, or nearly 6 days. Writing code and calling a renderer avoids pixel-by-pixel output, but each revision may still mean another expensive simulation and render.</p>
+ <p class="add">Another way around pixel-by-pixel output is compression. As Wang [1] notes, a visual tokenizer that compresses an image by 16× along each spatial dimension cuts the token count by more than two orders of magnitude. NextFlow runs coarse-to-fine autoregression over discrete visual tokens and generates a 1024×1024 image in about 5 seconds. [45] In Wang’s account, however, such a tokenizer is itself a trained visual model, and once a coarse-to-fine generation process is added, the visual generative model has not been retired but moved inside the LLM. The NextFlow authors likewise acknowledge that vector quantization is an information bottleneck compared with continuous latents, and that an optional diffusion decoder is sometimes needed to restore fine detail. [45]</p>
+
+ <h3>2.7 Code and diffusion should be compared under the same compute budget</h3>
+ <p>How many rounds of code revisions and rendering did it take to get the shot right? How many diffusion samples did it take to reach the same visual quality and precision of control?</p>
+ <p>In the NVIDIA Sana team’s Script-to-Film experiment, the first round with Fable 5.2 cost $62. After revisions, the total came to at least $853 over about 48 hours. [2]</p>
+ <p class="add">The study’s cost table also has a row for diffusion: at its API list price, MiniMax H3 costs $0.08 per second of 768p video, or $4.80 per minute. [2] The two routes did not produce the same film, however. On <em>Last Train</em>, in blind ratings by Claude and GPT-6.2 Astra out of 10, H3 working from the script alone scored 8.3 for visual fidelity and 4.3 for consistency, and departed from the script in four of the six shots; Fable’s realistic version scored 4.8 and 7.8 and matched the script in all six. [2] The study does not report how many generations H3 took in total. Answering the questions that open this section would take a full accounting of both sides, at the same quality and precision of control.</p>
+ <p class="add">When a task needs exact object positions, diffusion should not have to guess them by repeated sampling; when it needs natural skin, hair, complex reflections and irregular motion, an LLM should not have to reinvent visual priors by repeatedly writing code. When to switch from one to the other, and who decides, is taken up in Section 3.4.</p>
+ <div class="section-label">Roadmap · Short, Mid and Long Term</div>
+ <h2 id="en3">3. Short Term — Replace Blender: A Programmable, Controllable, Efficient Generative Model</h2>
+ <p>Since Astra can already build a scene and move a camera in Blender [42], a natural question follows: is it possible to train a generative model that is better suited than Blender for Astra to call?</p>
+ <p>Such a model has to keep Blender-level controllability while using learned visual priors to lower the cost of building complex visual phenomena. Work such as DiffusionRenderer already shows part of what is possible. [12]</p>
+ <p class="add">NVIDIA’s StreamRender-H3 is one example that already runs. Code keeps the state and rules of a game, and an H3 distilled to two steps renders the frames, with 218 ms of diffusion rendering per streaming step on eight GB200 GPUs. So far it has been trained and tested on a single racing scenario, and what the model receives is a semantic map with 13 classes, with appearance set by a reference image and a prompt. [46] This interface is still a considerable distance from a Blender-level control signal.</p>
+
+ <h3>3.1 How should graphics and generative models divide the work?</h3>
+ <p>Computer graphics offers a good reference point: the real world can be decomposed into parts such as geometry, material, lighting, camera, motion and rendering, and each part has a relatively clear mathematical structure and its own control parameters.</p>
+ <p>With this decomposition, a single model does not have to learn every relationship from scratch. For example:</p>
+ <table><thead><tr><th>Visual phenomenon</th><th>A better-suited way to model it</th></tr></thead><tbody>
+ <tr><td>Object position and camera trajectory</td><td>Explicit geometry and parametric control</td></tr><tr><td>Rigid-body collision</td><td>Physical simulation</td></tr><tr><td>Human skeleton and motion constraints</td><td>Structured motion representation</td></tr><tr><td>Skin and hair detail</td><td>Learned visual priors</td></tr><tr><td>Water foam and complex reflections</td><td>Physical mechanisms combined with generative models</td></tr><tr><td>Complex natural motion</td><td>Generative temporal modeling</td></tr>
+ </tbody></table>
+ <p>This division does not mean cutting the world into unrelated modules. Factors in the real world are highly coupled: body pose affects how clothes deform, material and lighting jointly determine appearance, and the motion of water is shaped by its surroundings and by interaction with objects. What is needed, then, is a representation that is composable and still keeps the important dependencies.</p>
+
+ <h3>3.2 Controlling a scene as you would in Blender</h3>
+ <p>However long a prompt can be, if the camera is to follow a given curve, why translate that curve into language first?</p>
+ <p>For an LLM to control a complex scene, it needs to be able to specify each of the following separately:</p>
+ <ul><li>geometric structure;</li><li>camera position and motion;</li><li>material properties;</li><li>lighting conditions;</li><li>character pose;</li><li>object motion;</li><li>interactions between different entities.</li></ul>
+ <p>This capability can be called a Blender-level control signal. Its significance is that the LLM does not have to generate all the visual detail directly: through a structured representation it controls the parts of the scene that can be described explicitly, and diffusion generates the remaining complex visual distribution from those conditions.</p>
+ <p class="add">RGB↔X estimates normals, albedo, roughness, metallicity and diffuse irradiance from an indoor image and can also go the other way, synthesizing an image from these conditions. [11] DiffusionRenderer extends this idea to video and also uses relative depth and environment maps. [12] The NVIDIA Sana team’s experiments add one more detail: with Fable’s camera-orbit render as guidance, MiniMax H3 followed the camera trajectory more closely, but it also inherited the geometric inaccuracies of Fable’s reconstructed head, which affected facial identity. [2] When the guide is inaccurate, should the model follow it faithfully or correct it with its own prior?</p>
+
+ <h3>3.3 Does a good reconstruction give us good control?</h3>
+ <p>NeRF and 3D Gaussian Splatting are both important methods that learn a scene representation by fitting observed images. [5][6]</p>
+ <p>But good photometric reconstruction does not mean that the model has learned a controllable simulation of the world.</p>
+ <p>In the NVIDIA Sana team’s lighthouse reconstruction experiment, 3D Gaussians reach a PSNR of 31.9 dB on 22 held-out frames while an explicit mesh reaches only 23.4 dB. Yet the former shows obvious artifacts once it leaves the original camera path, and while both can be edited, the mesh gives more reliable control over lighting. [2]</p>
+ <p>Take the same lighthouse. Suppose the light came from the left in every photograph. Is the right side of the tower darker because it is in shadow, or was the paint there a little darker to begin with? Both explanations might fit the photographs equally well. Move the light to the right and the difference becomes apparent.</p>
+ <p>Generative models face a similar problem. Whether we run diffusion in pixel space or latent space, a lower denoising MSE alone does not guarantee that the model has learned to separate material from lighting. If we want Astra to control lighting independently, we could show the model pairs of images like these during training. Keep the camera and materials fixed and move only the light from left to right.</p>
+ <p class="add">Where would such data come from? The authors of DiffusionRenderer path-traced 150,000 synthetic videos with ground-truth G-buffers and environment maps, with lighting rotation as one of the motion types in them. Because training on synthetic renders alone biases the forward renderer toward a synthetic look, they also had their own inverse renderer label G-buffers for the 10,510 real videos of DL3DV10k, with environment maps estimated by the off-the-shelf DiffusionLight, giving about 150,000 auto-labeled samples, and trained on both. [12] Could the ability of LLMs to recover camera, geometry and materials from video, described in Section 1.1, make such labels more accurate?</p>
+
+ <h3>3.4 When should the LLM call the DiT?</h3>
+ <p class="add">Both budgets are finite. An LLM cannot keep writing out detail round after round, and a diffusion model cannot be resampled indefinitely until the desired take happens to come up. Below, the diffusion model that the LLM calls is referred to as the DiT.</p>
+ <p class="add">The NVIDIA Sana team recorded the cumulative cost and the rating after every round of code revision (rated as in Section 1.2, out of 10). The wushu staff form took seven rounds. From round 5 to round 7 the cumulative cost rose from at least $454 to at least $620 while the mean rating stayed at 5.75; two videos generated directly by MiniMax H3 were rated 7.25 and 6.75. [2] The study’s summary is that extra test-time compute works well when errors can be measured and corrected through explicit parameters, and that gains are more limited when closing the remaining gap needs richer visual priors. [2]</p>
+ <p class="add">Conversely, a requirement that is stated in the prompt but not pinned down by the condition is not reliably met by drawing again. The same study asked H3 to put a crate down, walk away and come back. With one seed the crate was placed but the view on return was of a different spot; with the other the view was right but the crate was never put down. [2] The more requirements there are, the smaller the chance of meeting them all in one draw. In VComBench, the benchmark introduced with the Neural Rendering Compiler, each task carries three or six requirements, each judged by GPT-6.1 Sol; native H3 satisfies 66.5% of all requirements, and every requirement on only 28.2% of tasks. [48]</p>
+ <p class="add">Turning this lottery into a systematic search is not cheap either. Ma et al. search over the initial noise for each prompt and conclude that spending inference compute on such search substantially improves sample quality. On spatial relations specifically, however, about 64 times the sampling compute on FLUX.1-dev moved the T2I-CompBench score from 0.24 to 0.32, and that with the best of the four verifiers tried (ImageReward). [49]</p>
+ <div class="lede"><strong>The future is not a bigger CPU. It is a smarter system that knows when to use a GPU.</strong> In the analogy of Section 2.1, the judgment offered here is that the LLM itself should decide when to call the DiT.</div>
+ <p class="add">When NVIDIA’s CUDA best-practices guide asks what should run on the GPU, it lists several considerations, among them: the same operation should apply to a large amount of data; moving data between host and device has a cost, so enough computation has to be done per element transferred; and data should stay on the device where possible. [37] By analogy (the mapping is this essay’s, not the guide’s), appearance is one operation applied to a very large number of pixels, which suits the DiT, and every call carries the cost of writing the condition, waiting for the sample and looking at it again, so what is handed over should be a whole block of work that the LLM cannot write. Against the division of labor in Section 3.1, what this adds is a stopping rule: the parts that can be measured and written as parameters, such as layout, camera position and the timing of actions, would be settled by the LLM and written as conditions; the parts whose rating no longer moves after a few rounds of code, such as skin, hair and natural body motion, need not be written out any further and would go to the DiT.</p>
+ <p class="add">Called this way, the DiT is much less of a lottery. The structure is fixed by the condition, and sampling is left mainly with appearance and fine motion, where some variation is acceptable anyway. This holds only if the DiT actually follows the condition, which is the question of the next section. Nor does the LLM have to keep rolling out detail in code without end.</p>
+ <p class="add">Some existing work realizes part of this. In Coda-DaVinci, a coding agent first judges whether a task should get a Blender proxy scene at all: tasks that need precise control of structure or motion go through 3D modeling, tasks centered on natural body movement that need no explicit control go straight to the video model, and humans are modeled only coarsely, with finer action left to the prompt and the video model. [50] Code-As-Policy routes image tasks in a similar way: the model first chooses a route, either a code-drawn draft in 2D or 3D or a plain text plan, and then calls the generator once. Its macro-average strict accuracy over four benchmarks is 69.76%, on par with pixel resampling at 69.63%, which averages 1.3 to 2.3 calls; capping program verification at three executions, with a fallback to a text plan, cut mean latency on the two editing benchmarks by about 19% without lowering overall performance. [51]</p>
+ <p class="add">In these systems, however, the generative model is called every time, and what the agent decides is only whether to write code first and how finely. The routing is a prompt or a rule written in advance, and the cost of a call does not enter the decision. [50][51] The NVIDIA Sana team names a closely related question as the key one when it discusses combining the two: how to coordinate them for better visual quality and control without excessive test-time compute. [2]</p>
+
+ <h3>3.5 Does the DiT follow the conditions it is given?</h3>
+ <p class="add">Once the LLM decides to make the call, what the call is worth depends on two things: whether the DiT follows the conditions it is given, and how long a call takes. Roughly:</p>
+ <div class="eq"><span class="math">Cost per usable shot ≈ Cost per call ÷ P(usable | condition)</span><span class="where">Faster sampling lowers the first term; precise control raises the second</span></div>
+ <p class="add">LLM-grounded Diffusion (LMD) measured two steps separately: the LLM writing a layout, and the generator following it. On its own benchmark of four tasks (negation, numeracy, attribute binding and spatial relations), Stable Diffusion 1.5 without a layout averaged 37% accuracy; with a layout written by an LLM, it reached 77% to 81%. The layouts themselves were correct at least 99% of the time, and the paper concludes that the bottleneck is layout-grounded image generation, that is, how well the generative model obeys its condition. [10]</p>
+ <p class="add">The same shows up with a video model, H3. While generating target videos for training, the authors of StreamRender-H3 found that after about five seconds the native H3 no longer follows the semantic video (the per-frame semantic maps) and the reference image closely, so they generated each 15-second clip as three segments. [46] When the NVIDIA Sana team used Fable’s untextured render to guide H3 through <em>Last Train</em>, the opening and closing wide shots held to Fable’s camera and staging, while in the closer shots H3 still added its own cuts and angles. [2]</p>
+ <p class="add">The ability to follow a condition can be trained, at least when the condition is a text prompt. Flow-GRPO post-trains SD3.5-M with a rule-based reward on prompts generated by GenEval’s official scripts and deduplicated against the test set. The Position score on GenEval rises from 0.24 to 0.99, evaluated at the model’s default 40-step inference setting. [21] One way to read this is that drawing a group and picking the best has been moved from inference into training. Section 4.4 returns to what such training can cost.</p>
+ <p class="add">Precise control, however, does not mean making the condition as detailed as possible. PrevisWorld compares three levels of proxy scene, from blockouts to detailed part geometry. Averaged over six video models, fidelity to the proxy scene rises from 3.97 to 4.17 while perceptual realism falls from 3.95 to 2.96, on a 1-to-5 scale scored by the paper’s automated agentic judge. [52] Human ratings in Coda-DaVinci show the same trend on VGIF-Bench, whose tasks center on human and object motion and interaction: naturalness is 1.414, 1.034 and 1.000 as the proxy scene gets finer, against 2.000 out of 3 for direct generation without one. On the paper’s other two benchmarks, naturalness with a proxy scene is not below direct generation. [50] Section 3.2 showed the other side of the same problem, where H3 followed Fable’s render and inherited the geometric errors of its reconstructed head. Seen this way, the LLM has to decide not only when to call the DiT but also how detailed a condition to give.</p>
+
+ <h3 id="en-few-step">3.6 Fewer sampling steps, so that the DiT fits inside the agent’s loop</h3>
+ <p>Over the past few years, much of the progress in visual generation has come from scaling model size, adding training data and improving sampling quality. This route works, but as video resolution, duration and model size keep growing, the cost of generation rises quickly as well.</p>
+ <p><strong>Generation efficiency:</strong> at the same generation quality, can the model use fewer sampling steps and less inference compute?</p>
+ <p><strong>Learning efficiency:</strong> with the same training compute, can the model learn more useful knowledge about the world?</p>
+ <p>The two are related. A model may generate better images after longer training, yet if it still needs many sampling steps, inference cost can remain the bottleneck. Conversely, we may distill a model down to a few steps. But if it has yet to learn to separate material from lighting, faster sampling alone will not necessarily get the lighting right for the lighthouse in Section 3.3.</p>
+ <p>Model scale, representation efficiency and generation efficiency should therefore be considered together. We will come back to representation in Section 5. In the short term, alongside the precise control of the previous section, the problem to address is sampling efficiency.</p>
+ <p>If every change to the camera or lighting means a long wait for the next render, how many chances does Astra have to fix what it can already see is wrong?</p>
+ <p>The goal of few-step diffusion is to approach the quality of the original multi-step model in fewer steps. Progressive Distillation, Consistency Models and DMD already allow generation in a few steps or even one. [31][32][33] Flow matching also gives us a chance to redesign the path from noise to data. [34]</p>
+ <p>There is also room to reduce the computation in each step. Early in denoising, for instance, fine details are still buried in noise. We can wait until they begin to emerge before raising the resolution. [38] For an 81-frame 720p video, the undistilled Wan 2.2 A14B at 40 steps takes a mean of 1150.0 seconds of denoising on one B200, about 19 minutes. The distilled Wan 2.2 Lightning takes 57.7 seconds at 4 steps, and Coarse-to-Sparse Diffusion brings that down to 20.0 seconds at the same 4 steps. [39]</p>
+ <p class="add">Does the model still follow its condition after distillation? MotionStream controls motion in video with point tracks. After its Wan 2.1 (1.3B) model was distilled into a causal few-step model, speed rose from 0.79 to 16.7 FPS and the track error (EPE) on DAVIS rose from 5.35 to 7.80, still below the 17.41 to 91.64 of the other controllable baselines in the same table. [53] SolarRenderer distills H3 to 4 steps, 12.3 times faster than 50-step sampling; on its generalization benchmark, the automatic control score is 61.0 out of 100, against 57.8 for the 50-step version before distillation. [54] In these two cases, the loss of control after distillation was small or absent.</p>
+ <p>The significance of this direction goes beyond inference speed. If a high-quality multi-step model can be distilled into a few steps, the same compute budget allows more generations, more rounds of feedback and more comparisons among candidate conditions.</p>
+ <p>For example, an agent that could previously generate one candidate and evaluate it once can now try several camera positions, use a visual understanding model to pick one, and refine the framing and lighting from there. Some of the compute that used to go into sampling can now go into optimizing the control signal. What changes each time is the condition, not the random seed.</p>
+ <p>The same applies at training time. As generation gets cheaper, the same compute budget supports more sampling and evaluation, yielding richer preference data and reward signals. This can make it easier to scale reinforcement learning and other forms of post-training for diffusion models. [20][21]</p>
+
+ <h2 id="en4">4. Mid Term — Co-evolution with LLMs: Understanding and Generation Improving Each Other</h2>
+ <p>The mid-term goal is for the two kinds of model to evolve together, in training and at inference. Three relationships are involved:</p>
+ <ul><li>The stronger the LLM’s perception, the better the conditions, supervision and evaluation that diffusion receives.</li><li>Diffusion, as the realizer, helps the LLM turn its understanding into visual results that can be observed and verified.</li><li>Generating, observing, correcting and distilling produce new training data, so both sides keep improving.</li></ul>
+ <p>This is arguably the part of the roadmap with the most research value.</p>
+
+ <h3>4.1 Is diffusion just a renderer?</h3>
+ <p>Junjie Yan suggests thinking of a DiT as a language model’s realizer. [30] This division of labor is useful in engineering, but it should not become the definition of what diffusion can do.</p>
+ <p>Diffusion itself may learn visual regularities that the LLM has not yet mastered. The paired data it produces can be used to train the LLM in return, and the generative objective itself may improve understanding.</p>
+
+ <h3>4.2 Recognizing a glass and drawing one</h3>
+ <p>Take a glass as an example: through image understanding tasks, a model can recognize a glass, judge that it sits on a table, and say what happens when light passes through glass. But if the model is asked to generate a realistic scene with a glass, it also has to handle the relations among refraction, reflection, caustics, transparency, occlusion and complex ambient light, and those relations are not necessarily well supervised in pure recognition tasks.</p>
+ <p>A generative objective forces the model to ground abstract concepts in a complete visual result. This means that generation may give the model a learning signal different from that of traditional understanding tasks.</p>
+
+ <h3>4.3 Does learning to draw diagrams help a model solve geometry problems?</h3>
+ <p>Given the same extra geometry-diagram data, should we ask the model to describe the diagrams or to draw them? Wu et al. tested both. On Geometry3K it scored 59.90 with understanding alone, 63.56 with additional textual descriptions and 65.39 with generation. On PGPS9K descriptions did slightly better, 73.90 against 73.40. [29]</p>
+ <p>On the SVG tasks, joint training brought the image-to-SVG score from 80.64 to 81.70 and the SVG-to-image score from 80.21 to 86.52. UniSVG combines SSIM, LPIPS and CLIP similarity to score the resulting images. [29]</p>
+ <p>The study by Wu et al. also points out an important limitation. If understanding and generation objectives are placed directly on the same computational path, they may compete, and one of them comes to dominate. Their approach keeps the visual tokens used for understanding in the language branch and hands the visual tokens used for generation to a dedicated branch, along with a masked reconstruction task. [29]</p>
+
+ <h3>4.4 How does understanding affect generation?</h3>
+ <p>Aligning a diffusion model’s intermediate features with pretrained visual-understanding representations can speed up the training of the generative model. [15] Beyond alignment at the level of representations, stronger understanding can help generation in at least three more ways, which broadly follow the three channels Wang [1] lists: description, evaluation and planning.</p>
+ <p>First, stronger understanding provides more accurate captions and conditions. A simple caption might be just “A woman walking in a city.” A richer description can include her appearance, clothing, speed of movement, spatial relations, camera position, ambient lighting and her interaction with other objects. A more accurate description is a stronger supervision signal. The DALL·E 3 work already showed that re-captioning the training data with a stronger model improves how well the generative model follows instructions. [4]</p>
+ <p>Second, it provides more reliable evaluation signals. Post-training of diffusion relies increasingly on reward models and reinforcement learning. [20][21] The model has to judge whether an image matches the semantics and also whether spatial relations, human actions, visual details and edited regions are correct, and a stronger understanding model can potentially provide richer evaluative information.</p>
+ <p class="add">The risk arises in the same place: the evaluator’s blind spots become the generator’s blind spots, and reward hacking can follow. [1] Flow-GRPO offers a useful comparison. On compositional image generation with SD3.5-M, GenEval was 0.95 with or without the KL constraint. On DrawBench, however, the DeQA image quality score was 4.01 with the constraint and only 2.77 without it. [21] As Wang [1] puts it, how the “eye” is evaluated may matter just as much as how the “hand” is evaluated.</p>
+ <p>Third, it provides better structured control. An LLM can already turn natural language into a layout of bounding boxes with object descriptions and pass it to a generative model. [10] One could extend this idea to camera trajectories and motion conditions.</p>
+
+ <h3>4.5 Is it enough to add the two losses?</h3>
+ <p>For understanding and generation to improve together, simply adding two losses is not enough. For example:</p>
+ <div class="eq"><span class="math">ℒ<sub>understanding</sub> + <var>λ</var> ℒ<sub>generation</sub></span></div>
+ <p>The form is simple, but the two tasks may need different representations and computational paths: understanding has to attend to semantics, relations and abstract concepts, while generation has to keep a large amount of visual detail and learn a high-dimensional continuous distribution.</p>
+ <p>A more reasonable direction may therefore be to share the semantic representation while keeping dedicated generation and understanding branches. Unification need not come at the cost of the inductive biases of different tasks.</p>
+
+ <h3>4.6 Using understanding and generation to check each other</h3>
+ <p>Future systems could perhaps consider jointly modeling:</p>
+ <div class="eq"><span class="math"><var>p</var>(<var>l</var>, <var>w</var>, <var>z</var>, <var>x</var>)</span><span class="where"><var>l</var>: language representation; <var>w</var>: structured world representation; <var>z</var>: visual latent; <var>x</var>: final visual observation</span></div>
+ <p>These variables should be able to predict one another, verify one another, and be optimized together in training. After generating a video, for instance, the model can apply its understanding to that video, recovering the positions of the characters, the relations among objects, the direction of light and the motion trajectories, and feed that information back into generation; in the other direction, the world state produced by the understanding model can serve as a condition for the generative model.</p>
+ <p>This does not necessarily mean that all modules have to be fused into one monolithic architecture: modular systems, shared representations and end-to-end joint training are all worth exploring. [22][23][24]</p>
+ <p class="add">Wu et al. ran a controlled comparison. With both systems starting from the same checkpoint and trained on the same reasoning-intensive image-editing data, the end-to-end unified model scored 18.88 on RISEBench against 16.66 for a planner-plus-executor pipeline, and 68.33 against 66.48 on KRIS-Bench. The authors conclude that end-to-end unification can provide an advantage on such tasks. In the same table, however, the margins are small, and on RISEBench’s Logical category the pipeline was ahead, 11.76 against 9.41. In that pipeline, the planner hands the executor only a text edit instruction. [29] Would the result change if it passed structured control signals and the system could look at the output afterwards? The split in which the LLM plans and diffusion executes is itself a hypothesis that needs testing.</p>
+ <h2 id="en5">5. Long Term — Beyond Diffusion: Representation Learning and the Next Modeling Paradigm</h2>
+ <p>The way of modeling behind diffusion is much broader than the way it is used today: it models distributions over high-dimensional continuous spaces. Discrete symbol sequences are only a small, heavily compressed part of the information in the world, and much of the variation in images, video, sound, motion and physical state lends itself to modeling with dense, high-dimensional continuous signals. The ability to model continuous distributions directly means facing the part of the world that carries far more information.</p>
+ <p>The argument here is that <strong>continuous generative models like diffusion are a form of modeling with wider coverage and a higher potential ceiling than language modeling</strong>. Diffusion looks less general and less intelligent than LLMs today mostly because of compute and stage of development, not because of the form of modeling itself.</p>
+ <p>The long-term search is therefore for a better representation of continuous signals, more effective learning objectives and a more efficient generative paradigm, which in the end may no longer be called diffusion. This judgment may be wrong, but even if it never comes true, the first two stages are already enough to justify continuing to work on diffusion.</p>
+
+ <h3>5.1 From conditional generation to joint modeling</h3>
+ <p>If the goal is a genuine multimodal world model, learning only the distribution of images or video conditioned on text is not enough. For example:</p>
+ <div class="eq"><span class="math"><var>p</var>(<var>x</var><sub>visual</sub> | <var>c</var><sub>text</sub>)</span></div>
+ <p>A more complete objective might be:</p>
+ <div class="eq"><span class="math"><var>p</var>(<var>c</var><sub>text</sub>, <var>w</var><sub>world</sub>, <var>x</var><sub>visual</sub>)</span><span class="where"><var>c</var><sub>text</sub>: language and abstract semantics; <var>w</var><sub>world</sub>: world state such as entities, relations, geometry and dynamics; <var>x</var><sub>visual</sub>: image or video observations</span></div>
+ <p>These three variables should be able to predict and constrain one another: language provides abstract concepts and compositional ability, visual observation provides perceptual information about the real world, and the world representation connects the two.</p>
+ <p>The key question is whether a model that is simply handed all image and video data, with only weakly supervised or even unsupervised generative objectives, can learn these complex relationships efficiently.</p>
+
+ <h3>5.2 When the scene looks right but the motion is off</h3>
+ <p>A high-resolution image contains far more information than a sentence of text, and a video additionally has to model time, object permanence, motion, occlusion and interaction. Different kinds of information have very different statistical properties. For example:</p>
+ <ul><li>object categories have a fairly strong discrete semantic structure;</li><li>geometry and spatial relations are continuous;</li><li>material and lighting involve a large amount of local statistics;</li><li>human action and natural motion have complex temporal dependencies;</li><li>multi-object interaction also has to satisfy certain physical constraints.</li></ul>
+ <p>Without suitable representations and inductive biases, the model has to find these regularities by itself in a large amount of entangled visual observation. The resulting problem is that the model can easily spend a lot of computation on low-level visual statistics without adequately learning the high-level structure and dynamics that matter. A video model, for instance, may generate very complex texture and local motion and still fail to keep object identity, action logic and physical consistency over long time scales.</p>
+ <p class="add">Kang et al. trained video diffusion models from scratch on videos of simulated 2D object motion and collisions. Predictions were accurate in distribution and failed out of distribution. The models behaved more as if they were matching the closest training case, attending to color first, then size, then velocity, and shape last. [47] These are small models on synthetic data, and the result cannot be extrapolated directly to large pretrained video models, but it is consistent with the concern above: a model does not necessarily abstract the rules from video.</p>
+ <p class="add">In the NVIDIA Sana team’s example, MiniMax H3 was given a first frame and a text prompt specifying ten timed actions. With each of two seeds, only five were on time. With Fable’s untextured render as a guide, it followed the sequence more closely. [2] The conditions supplied at inference clearly matter, and the case illustrates the argument of Section 3.4: what another seed does not fix has to be pinned down by the condition. How much capacity went into learning texture during training cannot be told from this result alone.</p>
+
+ <p>A more reasonable direction is to split the world into levels: the parts that can already be represented accurately should use explicit structure as far as possible, and the complex visual distributions that are hard to parameterize should be left for the generative model to learn.</p>
+
+ <h3>5.3 Grounded Compositional World Space</h3>
+ <p>Where should visual concepts be composed? One option is to compose in language space, since language is highly compositional by nature:</p>
+ <div class="eq"><span class="math">Red Car + Behind a Tree → A Red Car Behind a Tree</span></div>
+ <p>But “a red car behind a tree” leaves open which part of the car the tree obscures. Another option is to compose in the visual latent space. Visual latents, however, do not naturally have a semantic structure that composes linearly: a person’s identity and clothing, object shape and material, lighting and surface reflection, body motion and camera motion may all be entangled in latent space.</p>
+ <p class="add">Benchmarks for compositional generation show that text-to-image models still fail systematically on attribute binding, spatial relations and counting [8], and image-text representations learned contrastively often behave more like a “bag of words” that is insensitive to word order and relations [9].</p>
+ <p>A third option therefore seems preferable: build an intermediate representation that is aligned with visual observation and also has structured compositional ability. Abstractly:</p>
+ <div class="eq"><span class="math"><var>W</var> = (<var>O</var>, <var>A</var>, <var>R</var>, <var>G</var>, <var>M</var>)</span><span class="where"><var>O</var>: entities; <var>A</var>: attributes; <var>R</var>: relations; <var>G</var>: space and geometry; <var>M</var>: motion and dynamics</span></div>
+ <p>This representation need not be an explicit scene graph; it could also be structured tokens, continuous vectors or a hybrid. What matters is that it supports genuine compositional operations. For example:</p>
+ <div class="eq"><span class="math"><var>W</var><sub>1</sub> = Person + Walking</span><span class="math"><var>W</var><sub>2</sub> = Rainy Street + Night</span><span class="math"><var>W</var><sub>3</sub> = <var>W</var><sub>1</sub> ⊕ <var>W</var><sub>2</sub></span></div>
+ <p>The composed scene may never have appeared in full in the training data, yet the model should still be able to generate it sensibly.</p>
+ <p class="add">Early versions of this direction already exist. One line of work has an LLM plan the text into a layout of bounding boxes and then has diffusion generate under that layout [10], while the NVIDIA Sana team’s experiments hand a code-built, untextured scene to a video model as the condition [2]. Both insert an explicit, composable intermediate state between language and pixels. That state is still quite sparse for now, mostly layout, depth and camera, and a long way from covering attributes, relations and dynamics.</p>
+ <p>Compositional generalization does not, however, mean complete disentanglement. Factors in the real world have many statistical dependencies and physical constraints, and the goal is a model that controls the important factors without destroying the relations among them.</p>
+
+ <h3>5.4 Is reconstruction quality enough to choose a visual tokenizer?</h3>
+ <p>The visual tokenizer is usually treated as a separate module: first train a VAE or VQ model to compress images, then train a diffusion model to learn the latent distribution. [7] This engineering split is convenient, but it makes one fact easy to overlook: the generative model does not learn the raw visual world; it learns the representation space the tokenizer defines.</p>
+ <div class="eq"><span class="math"><var>z</var> = <var>E</var>(<var>x</var>), &nbsp; <var>x̂</var> = <var>D</var>(<var>z</var>)</span><span class="where">What the generative model finally learns is <var>p</var><sub><var>θ</var></sub>(<var>z</var>)</span></div>
+ <p>Which information is kept, which is compressed away, and how different visual concepts are organized in latent space are all shaped by the encoder and decoder. The tokenizer therefore determines more than the compression ratio; to some extent it also determines how hard the learning problem is. A representation suited to semantic understanding is not necessarily suited to high-fidelity generation, and one that keeps a lot of pixel detail is not necessarily suited to efficient semantic reasoning and temporal modeling.</p>
+ <p class="add">With a fixed training budget, adding channels to each latent token can improve reconstruction while making generation worse. Aligning the latent with features from a vision foundation model can help. [16] How one trains the models together also matters. REPA-E found that updating the VAE directly with the diffusion loss hurt performance, and that updating it with a representation alignment signal worked much better. [17] RAE keeps a pretrained representation encoder, trains a decoder and adapts the DiT to the high-dimensional latents. [18]</p>
+ <p>DA-VAE [19] gives a particularly direct example. On ImageNet at 512×512, raising the weight of the detail alignment loss from 0 to 0.5 brought reconstruction PSNR down from 29.23 to 28.53 dB, yet generation FID-10k improved from 16.37 to 9.27 without classifier-free guidance. Judging by reconstruction PSNR alone, one would have picked the wrong model.</p>
+ <p>Future video tokenizers will also need to preserve object permanence, motion, state change, long-range dependency, physical interaction and cross-view consistency. An important opportunity for the next stage of scaling may lie in optimizing the tokenizer, the generative model and the training objective together, instead of looking only at the scale of the generator.</p>
+
+ <h3>5.5 Four directions for future research</h3>
+ <p><strong>Better representations.</strong> The next generation of visual models needs to unify semantics, geometry, motion and visual detail better.</p>
+ <p><strong>Better inductive biases.</strong> Geometric structure, physical law, temporal consistency and causality can all provide valuable inductive biases. Researchers need to answer which information should be modeled explicitly, which should be learned from data, which relations need to be constrained by structured supervision, and which factors must be modeled jointly and cannot simply be split apart.</p>
+ <p><strong>Better learning objectives.</strong> If the goal is a system that can understand and simulate the world, the traditional reconstruction loss, diffusion loss and flow matching loss [34] may not be enough; perceptual similarity, temporal consistency, physical correctness, semantic consistency, action-conditioned prediction and compositional generalization also have to be considered.</p>
+ <p><strong>More efficient generation.</strong> Beyond the number of sampling steps, video raises another question. To generate the next frame, does the model need to look at every token of every previous frame? CodecMem uses motion compensation to compress that history. [40]</p>
+ <h2 id="en6">6. Conclusion: What Astra Needs</h2>
+ <p>Back to the question at the start: Maybe Astra is all you need. But what does Astra need? The answer offered here is that it needs a generative model better suited for it to call than Blender, a collaborator that can improve alongside it, and a way of modeling that faces the continuous world directly.</p>
+ <p>The stronger LLMs become, the greater the opportunity for researchers to rethink how visual generation models should be trained, what they should learn, and whether they can in turn strengthen the LLM’s own representation of the world.</p>
+ <p><strong>The next stage of diffusion should not only be generating better. It should be controlling more precisely, sampling more efficiently, and truly taking part in the formation of multimodal intelligence.</strong></p>
+</section>
+</div>
+
+<section id="references" class="refs-section">
+ <h2>References</h2>
+ <ol class="refs">
+  <li><a href="https://g-u-n.github.io/blogs/visual-generation.html" target="_blank" rel="noopener">Fu-Yun Wang. "LLM 都会画画了，还需要训练视觉生成模型吗？"</a> September 2026. SVG, pixel-by-pixel generation, visual knowledge, and the feedback loop.</li>
+  <li><a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/" target="_blank" rel="noopener">Qihang Cao, Haozhe Liu, et al. "Can LLMs Replace Video Diffusion Models?"</a> NVIDIA Sana team, December 7, 2026. Fable 5.2 experiments on reconstruction, code-based generation, diffusion, and efficiency. <a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#scene-reconstruction" target="_blank" rel="noopener">Geometry</a> · <a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#script-to-film" target="_blank" rel="noopener">Last Train</a> · <a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#test-time-cost" target="_blank" rel="noopener">Costs</a> · <a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#test-time-scaling" target="_blank" rel="noopener">Ratings by round</a> · <a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#code-guides-diffusion" target="_blank" rel="noopener">Guided generation</a> · <a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#guided-rounds" target="_blank" rel="noopener">Feedback</a></li>
+  <li><a href="https://github.com/QwenLM/Qwen-SVG" target="_blank" rel="noopener">Qwen Team. Qwen-SVG.</a> Vision, language, and audio in a shared representation written entirely in code.</li>
+  <li><a href="https://cdn.openai.com/papers/dall-e-3.pdf" target="_blank" rel="noopener">Betker et al. "Improving Image Generation with Better Captions."</a> OpenAI, 2023.</li>
+  <li><a href="https://arxiv.org/abs/2003.08934" target="_blank" rel="noopener">Mildenhall et al. "NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis."</a> ECCV 2020.</li>
+  <li><a href="https://arxiv.org/abs/2308.04079" target="_blank" rel="noopener">Kerbl et al. "3D Gaussian Splatting for Real-Time Radiance Field Rendering."</a> ACM TOG 2023.</li>
+  <li><a href="https://arxiv.org/abs/2112.10752" target="_blank" rel="noopener">Rombach et al. "High-Resolution Image Synthesis with Latent Diffusion Models."</a> CVPR 2022.</li>
+  <li>Huang et al. <a href="https://arxiv.org/abs/2307.06350v2" target="_blank" rel="noopener">T2I-CompBench</a> (2023) and <a href="https://arxiv.org/abs/2307.06350v3" target="_blank" rel="noopener">T2I-CompBench++</a> (2025 revision).</li>
+  <li><a href="https://arxiv.org/abs/2210.01936" target="_blank" rel="noopener">Yuksekgonul et al. "When and Why Vision-Language Models Behave like Bags-of-Words, and What to Do About It?"</a> 2022.</li>
+  <li><a href="https://arxiv.org/abs/2305.13655" target="_blank" rel="noopener">Lian et al. "LLM-grounded Diffusion: Enhancing Prompt Understanding of Text-to-Image Diffusion Models with Large Language Models."</a> 2023.</li>
+  <li><a href="https://arxiv.org/abs/2405.00666" target="_blank" rel="noopener">Zeng et al. "RGB↔X: Image Decomposition and Synthesis Using Material- and Lighting-aware Diffusion Models."</a> 2024.</li>
+  <li><a href="https://arxiv.org/abs/2501.18590" target="_blank" rel="noopener">Liang et al. "DiffusionRenderer: Neural Inverse and Forward Rendering with Video Diffusion Models."</a> 2025.</li>
+  <li><a href="https://arxiv.org/abs/2306.03881" target="_blank" rel="noopener">Tang et al. "Emergent Correspondence from Image Diffusion."</a> NeurIPS 2023.</li>
+  <li><a href="https://arxiv.org/abs/2312.02145" target="_blank" rel="noopener">Ke et al. "Repurposing Diffusion-Based Image Generators for Monocular Depth Estimation."</a> CVPR 2024.</li>
+  <li><a href="https://arxiv.org/abs/2410.06940" target="_blank" rel="noopener">Yu et al. "Representation Alignment for Generation: Training Diffusion Transformers Is Easier Than You Think."</a> 2024.</li>
+  <li><a href="https://arxiv.org/abs/2501.01423" target="_blank" rel="noopener">Yao et al. "Reconstruction vs. Generation: Taming Optimization Dilemma in Latent Diffusion Models."</a> 2025.</li>
+  <li><a href="https://arxiv.org/abs/2504.10483" target="_blank" rel="noopener">Leng et al. "REPA-E: Unlocking VAE for End-to-End Tuning with Latent Diffusion Transformers."</a> 2025.</li>
+  <li><a href="https://arxiv.org/abs/2510.11690" target="_blank" rel="noopener">Zheng et al. "Diffusion Transformers with Representation Autoencoders."</a> 2025.</li>
+  <li><a href="https://arxiv.org/abs/2603.22125" target="_blank" rel="noopener">Cai, You, Zhang, Xue. "DA-VAE: Plug-in Latent Compression for Diffusion via Detail Alignment."</a> CVPR 2026. <a href="../../davae/">Project page</a>. <a href="https://arxiv.org/html/2603.22125v1#S4.T4" target="_blank" rel="noopener">Table 4</a></li>
+  <li><a href="https://arxiv.org/abs/2305.13301" target="_blank" rel="noopener">Black et al. "Training Diffusion Models with Reinforcement Learning."</a> 2023.</li>
+  <li><a href="https://arxiv.org/abs/2505.05470" target="_blank" rel="noopener">Liu et al. "Flow-GRPO: Training Flow Matching Models via Online RL."</a> 2025. <a href="https://arxiv.org/html/2505.05470v5#S5.T1" target="_blank" rel="noopener">Table 1</a> · <a href="https://arxiv.org/html/2505.05470v5#S5.T2" target="_blank" rel="noopener">Table 2</a></li>
+  <li><a href="https://arxiv.org/abs/2405.09818" target="_blank" rel="noopener">Chameleon Team. "Chameleon: Mixed-Modal Early-Fusion Foundation Models."</a> 2024.</li>
+  <li><a href="https://arxiv.org/abs/2408.11039" target="_blank" rel="noopener">Zhou et al. "Transfusion: Predict the Next Token and Diffuse Images with One Multi-Modal Model."</a> 2024.</li>
+  <li><a href="https://arxiv.org/abs/2505.14683" target="_blank" rel="noopener">Deng et al. "Emerging Properties in Unified Multimodal Pretraining."</a> 2025.</li>
+  <li><a href="https://arxiv.org/abs/2509.20328" target="_blank" rel="noopener">Wiedemer et al. "Video Models Are Zero-shot Learners and Reasoners."</a> 2025.</li>
+  <li><a href="https://www.cs.princeton.edu/courses/archive/fall03/cs526/papers/kajiya86.pdf" target="_blank" rel="noopener">Kajiya. "The Rendering Equation."</a> SIGGRAPH 1986.</li>
+  <li><a href="https://www.cs.ucdavis.edu/~doty/papers/LogicalDepthAndPhysicalComplexity.pdf" target="_blank" rel="noopener">Bennett. "Logical Depth and Physical Complexity."</a> In The Universal Turing Machine: A Half-Century Survey, Oxford University Press, 1988.</li>
+  <li><a href="https://www.nature.com/articles/nature24270" target="_blank" rel="noopener">Silver et al. "Mastering the Game of Go without Human Knowledge."</a> Nature, 2017.</li>
+  <li><a href="https://arxiv.org/abs/2609.01607" target="_blank" rel="noopener">Wu, Diao, Fan, Lu, Lin, Liu. "Uncovering Understanding-Generation Synergy in Native Unified Multimodal Models: From Representation, Task to System."</a> 2026. <a href="https://arxiv.org/html/2609.01607v1#S4.T2" target="_blank" rel="noopener">Geometry</a> · <a href="https://arxiv.org/html/2609.01607v1#S4.T3" target="_blank" rel="noopener">SVG</a> · <a href="https://arxiv.org/html/2609.01607v1#S5.T6" target="_blank" rel="noopener">System</a></li>
+  <li><a href="https://www.minimax.io/news/dare-to-dream" target="_blank" rel="noopener">Junjie Yan. "Dare to Dream, Build in the Open."</a> MiniMax Partner Day 2026, transcript.</li>
+  <li><a href="https://arxiv.org/abs/2202.00512" target="_blank" rel="noopener">Salimans, Ho. "Progressive Distillation for Fast Sampling of Diffusion Models."</a> ICLR 2022.</li>
+  <li><a href="https://arxiv.org/abs/2303.01469" target="_blank" rel="noopener">Song et al. "Consistency Models."</a> ICML 2023.</li>
+  <li><a href="https://arxiv.org/abs/2311.18828" target="_blank" rel="noopener">Yin et al. "One-step Diffusion with Distribution Matching Distillation."</a> CVPR 2024. <a href="https://arxiv.org/html/2311.18828v4#S4.T3" target="_blank" rel="noopener">Table 3</a></li>
+  <li><a href="https://arxiv.org/abs/2210.02747" target="_blank" rel="noopener">Lipman et al. "Flow Matching for Generative Modeling."</a> 2022.</li>
+  <li><a href="https://papers.nips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html" target="_blank" rel="noopener">Krizhevsky, Sutskever, Hinton. "ImageNet Classification with Deep Convolutional Neural Networks."</a> NeurIPS 2012.</li>
+  <li><a href="https://dl.acm.org/doi/10.1145/97879.97911" target="_blank" rel="noopener">Hanrahan, Lawson. "A Language for Shading and Lighting Calculations."</a> SIGGRAPH 1990.</li>
+  <li><a href="https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html" target="_blank" rel="noopener">NVIDIA. CUDA C++ Best Practices Guide.</a> See “Differences between Host and Device,” “What Runs on a CUDA-Enabled Device?” and “Branching and Divergence.”</li>
+  <li><a href="https://arxiv.org/abs/2612.12113" target="_blank" rel="noopener">Chi, Chao, Yariv, Xiao, Wetzstein. "Spectral Tracing for Fast Diffusion."</a> arXiv:2612.12113, 2026. <a href="https://arxiv.org/html/2612.12113v1#S3.T1" target="_blank" rel="noopener">Table 1</a> · Adaptive latent resolution as higher frequencies emerge.</li>
+  <li><a href="https://arxiv.org/abs/2612.10446" target="_blank" rel="noopener">Xiao, Wu, Wetzstein. "Coarse-to-Sparse Diffusion for Efficient Image and Video Generation."</a> arXiv:2612.10446, 2026. <a href="https://arxiv.org/html/2612.10446v1#A3.SS5" target="_blank" rel="noopener">Tables S7–S8</a></li>
+  <li><a href="https://arxiv.org/abs/2612.04174" target="_blank" rel="noopener">Zhu, Liu, Berner, et al. "Fast and Adaptive Visual Memory for Video and World Models."</a> arXiv:2612.04174, 2026. <a href="https://arxiv.org/html/2612.04174v1#S5.T1" target="_blank" rel="noopener">Table 1</a></li>
+  <li><a href="https://openai.com/index/introducing-gpt-6-3-astra/" target="_blank" rel="noopener">OpenAI. "Introducing GPT-6.3 Astra."</a> December 11, 2026. Tennis rally reconstruction and <a href="https://openai.com/index/introducing-gpt-6-3-astra/#lvbench-accuracy" target="_blank" rel="noopener">LVBench</a>.</li>
+  <li><a href="https://developers.openai.com/showcase/vesper-house" target="_blank" rel="noopener">Thomas Ricouard. "Vesper House."</a> OpenAI Showcase. Blender, with materials and sky from Poly Haven.</li>
+  <li><a href="https://www.techspot.com/article/653-history-of-the-gpu-part-2/" target="_blank" rel="noopener">TechSpot. History of the Modern Graphics Processor, Part 2.</a> NVIDIA, <a href="https://www.nvidia.com/content/timeline/time_99.html" target="_blank" rel="noopener">1999 timeline</a> and <a href="https://www.nvidia.com/content/PDF/fermi_white_papers/P.Glaskowsky_NVIDIA%27s_Fermi-The_First_Complete_GPU_Architecture.pdf#page=13" target="_blank" rel="noopener">Glaskowsky, The History of the GPU</a>.</li>
+  <li><a href="https://arxiv.org/pdf/0904.0709#page=8" target="_blank" rel="noopener">Sreenivasan and Schumacher. "Lagrangian views on turbulent mixing of passive scalars."</a> arXiv:0904.0709, 2009. Equation (3.1).</li>
+  <li><a href="https://arxiv.org/abs/2601.02204" target="_blank" rel="noopener">Zhang, Qu, Liu, et al. "NextFlow: Unified Sequential Modeling Activates Multimodal Understanding and Generation."</a> arXiv:2601.02204, 2026.</li>
+  <li><a href="https://nvlabs.github.io/Sana/Sol-Engine/StreamRender-H3/" target="_blank" rel="noopener">Lu, Ye, Li, Xue, Liu, Han, Xie. "StreamRender-H3: Interactive Coding Worlds with Real-time Streaming Diffusion Render."</a> NVIDIA Research project page, 2026.</li>
+  <li><a href="https://arxiv.org/abs/2411.02385" target="_blank" rel="noopener">Kang, Yue, Lu, et al. "How Far is Video Generation from World Model: A Physical Law Perspective."</a> ICML 2025.</li>
+  <li><a href="https://arxiv.org/abs/2611.34680" target="_blank" rel="noopener">Zhu, Xu, Liang, et al. "Neural Rendering Compiler: Generative Video Models as Programmable Renderers."</a> arXiv:2611.34680, 2026.</li>
+  <li><a href="https://arxiv.org/abs/2501.09732" target="_blank" rel="noopener">Ma, Tong, Jia, et al. "Inference-Time Scaling for Diffusion Models beyond Scaling Denoising Steps."</a> arXiv:2501.09732, 2025.</li>
+  <li><a href="https://arxiv.org/abs/2611.26595" target="_blank" rel="noopener">Ji, Wang, Shi, et al. "Coda-DaVinci: Reimagining Video Generation with Code2Video."</a> arXiv:2611.26595, 2026.</li>
+  <li><a href="https://arxiv.org/abs/2612.06940" target="_blank" rel="noopener">Li, Li, Kim, et al. "Code-As-Policy Towards Agentic Generative Intelligence."</a> arXiv:2612.06940, 2026.</li>
+  <li><a href="https://arxiv.org/abs/2612.02018" target="_blank" rel="noopener">Jiang, Yang, Li, et al. "PrevisWorld: Benchmarking Agentic Video Creation through Multi-Level 3D Previsualization."</a> arXiv:2612.02018, 2026.</li>
+  <li><a href="https://arxiv.org/abs/2511.01266" target="_blank" rel="noopener">Shin, Li, Zhang, et al. "MotionStream: Real-Time Video Generation with Interactive Motion Controls."</a> ICLR 2026.</li>
+  <li><a href="https://arxiv.org/abs/2610.28630" target="_blank" rel="noopener">Fang, Qian, Lu, et al. "SolarRenderer: Few-Step Generative Reference Rendering."</a> arXiv:2610.28630, 2026.</li>
+ </ol>
+ <p class="note"><span class="i18n-zh">文献 [2] 的逐轮评分以及保真度和一致性分数都由模型给出，成本取决于具体任务。文中提出的联合表示和训练方向仍是研究假设。</span><span class="i18n-en">The per-round ratings and the fidelity and consistency scores in [2] come from model judges, and the costs depend on the task. The proposed joint representations and training directions remain research hypotheses.</span></p>
+</section>
+
+<!-- Comments: giscus (GitHub Discussions). Fill in data-repo-id and data-category-id from https://giscus.app to switch it on. -->
+<section id="comments" class="comments"
+  data-repo="caixin98/caixin98.github.io"
+  data-repo-id=""
+  data-category="Announcements"
+  data-category-id="">
+ <div class="section-label">Discussion · 讨论</div>
+ <h2><span class="i18n-zh">评论与讨论</span><span class="i18n-en">Comments</span></h2>
+ <p class="note"><span class="i18n-zh">欢迎留言讨论、指出错误或补充实验结果，也可以直接给文章点一个表情。评论托管在 GitHub Discussions，登录 GitHub 账号即可发言。</span><span class="i18n-en">Comments, corrections and additional results are welcome, and you can leave a reaction on the post. Discussion is hosted on GitHub Discussions; sign in with GitHub to take part.</span></p>
+ <div id="comments-mount"></div>
+</section>
+</main>
+</div>
+
+<footer class="foot">
+ <p>© 2026 Xin Cai · Personal research perspective</p>
+</footer>
+<script src="../assets/post.js"></script>
+</body>
+</html>
