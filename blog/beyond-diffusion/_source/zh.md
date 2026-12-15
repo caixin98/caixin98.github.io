@@ -345,6 +345,8 @@ Diffusion 可以被看作 LLM / World Model 的 Realizer：它把抽象意图和
 
 在《Last Train》的[另一组实验](https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#guided-rounds)里，NVIDIA Sana 团队让 MiniMax H3 参考 Fable 5.2 的第一版画面，逐个镜头重新生成。Fable 参考这些画面修改场景，在保留原有构图和叙事的同时，改善了服装、材质和光照。[6]
 
+[Last Train · Fable 5.2 第二轮对比视频](https://huggingface.co/datasets/Efficient-Large-Model/Sana-assets/resolve/main/Can-LLMs-Replace-Video-Diffusion/media/films/story-h3-rounds.mp4) · NVIDIA Sana [6]。左侧未参考 H3，右侧参考了 H3 生成的画面。
+
 值得注意的是，两边都是 Fable 的第二版，只有一边用到了 H3 的画面。同样是再改一轮，Diffusion 让 Agent 多看到了一种可行的改法。如果再把经过验证的改进蒸馏回生成模型，今天反复修改才得到的效果，下一次就有可能出现在第一版里。
 
 这并不意味着生成任务天然会提升所有理解能力。只有当生成结果能够被可靠评价，反馈能够定位到具体的条件或表示缺陷，而且这些信息能够进入后续训练时，闭环才真正产生学习价值。**理解负责提出结构化假设，生成负责把假设变成可观察的结果，评价与反馈则告诉模型它还没有理解什么。**
