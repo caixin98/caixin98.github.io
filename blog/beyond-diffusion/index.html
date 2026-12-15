@@ -109,24 +109,25 @@
   <video controls playsinline preload="none" width="1280" height="720" aria-label="Vesper House" poster="https://developers.openai.com/showcase/vesper-house/cover.webp" src="https://cdn.openai.com/devhub/showcase/vesper-house/film-8add4ed4b96b.webm"></video>
  </figure>
  <p>既然 LLM 已经能理解场景、编写程序、调用渲染器，为什么还需要 Diffusion？</p>
- <p>在调用渲染器之前，模型得先把场景里的几何、材质和运动写进程序。光是这一步，就可能花掉大量时间和算力。</p>
+ <p>在调用渲染器之前，模型得先准备好场景所需的几何、材质和运动数据。光是这一步，就可能花掉大量时间和算力。</p>
  <p>一滴水撞上液面，边缘向外翻成水冠，随后碎成细小的水珠；丝绸滑过桌沿，褶皱随着受力向下传递；光穿过玻璃，在桌面留下随杯壁形状和光源位置变化的亮纹。描述这些现象并不难。难的是把它们全部变成准确、可执行、计算成本可接受的程序。</p>
  <p><strong>理解一个场景应该是什么样子，不等于已经拥有高效实现它的机制。</strong></p>
  <p>还是拿那滴水来说。拍一段水滴落下的特写，Astra 可以指定水滴落在哪里、什么时候撞上液面、相机怎么走。至于水冠的边缘怎样翻起、水珠怎样散开，往往有许多种合理的结果。Diffusion 可以从大量视频中学习这些变化，在给定条件下生成其中一种。</p>
- <p>这也是我认为 LLM 的进步会让 Diffusion 更重要的原因。LLM 越能把必须满足的条件交代清楚，生成模型就越能专注于那些还没确定、又很难逐项编程的视觉细节。</p>
+ <p>LLM 的进步对 Diffusion 有两个方向相反的影响。一些过去交给生成模型的任务，现在写一段程序就能完成。另一些任务，过去即使能生成很好的画面，也因为控制不住关键细节，很难真正用起来。现在，LLM 能把这些要求变成生成器可以直接使用的条件。</p>
+ <p>Diffusion 已经学到了相当丰富的视觉先验。对一个能画好水花的模型来说，能否让水花在指定的那一帧、那个位置溅起，往往决定了这个镜头能不能用。<strong>LLM 给出的条件越准确，生成器执行得越可靠，这些视觉先验就越能派上用场。</strong></p>
  <p>这篇文章沿着三个时间尺度讨论这种分工：</p>
  <ul>
   <li><strong>短期：Replace Blender。</strong> 让生成模型接受接近图形学软件的控制信号，成为 Agent 可以直接调用的视觉执行工具。</li>
   <li><strong>中期：Co-evolution。</strong> 让理解参与生成的规划、评价和修正，再让生成过程反过来改善模型的世界表示。</li>
   <li><strong>长期：Beyond Diffusion。</strong> 重新思考连续视觉信号应该如何表示、学习和预测，而不只是扩大现有生成器。</li>
  </ul>
- <p><strong>在有限的计算预算下，我们得分清哪些事实必须明确控制，哪些信息需要持续保留，哪些细节可以交给模型补全。</strong></p>
+ <p><strong>在有限的计算预算下，需要分清哪些事实必须明确控制，哪些信息需要持续保留，哪些细节可以交给模型补全。</strong></p>
 
  <h2 class="part" id="cn-part-1" data-sec="I"><span class="section-label" lang="en">Part I · The Present</span>LLM 为什么让 Diffusion 更重要？</h2>
 
  <h2 id="cn1">1. The Astra Moment：感知开始转化为生成能力</h2>
  <p>真正值得关注的，不是模型能否单独写出一个场景，而是感知、推理和行动开始进入同一个工作循环。</p>
- <p>过去，视觉生成通常从一段 Prompt 开始，以一张图片或一段视频结束。模型负责给出结果，用户负责判断结果是否合格。如果画面不对，用户只能继续修改描述，再把任务交回模型。生成器本身并不真正参与后续的检查与修正。</p>
+ <p>在典型的文生图或文生视频接口里，生成从一段 Prompt 开始，以一张图片或一段视频结束。模型负责给出结果，用户负责判断结果是否合格。如果画面不对，用户往往要继续修改描述，再把任务交回模型。生成器本身并不真正参与后续的检查与修正。</p>
  <p>现在的 Agent 可以采取另一种方式：先观察输入素材，推断场景中的对象、空间关系和运动；再把这些理解转化为程序、场景参数或工具调用；执行之后，它还能重新观察结果，判断哪些地方偏离了目标，并据此修改下一步行动。视觉内容不再只是一次生成的终点，而成为推理过程中可以反复检查和操作的对象。</p>
  <p>这带来一个重要变化：<strong>模型开始把感知能力转化为生成能力。</strong> 它不必在第一次尝试时就给出完美结果。只要能够看见偏差、定位原因，并找到有效的修改接口，就可以通过多轮行动逐步逼近目标。</p>
  <p>这与传统意义上的 Prompt Following 不同。Prompt Following 关注模型是否理解了指令；Agentic Generation 还要关注模型能否把理解落实为可执行的计划，能否检查执行结果，以及能否根据反馈改变行为。前者主要是输入与输出之间的映射，后者则是一个持续运行的闭环。</p>
@@ -153,16 +154,16 @@
  <h3>2.2 把搜索结果变成模型能力</h3>
  <p>多轮修改还有另一个价值：它能产生训练数据。</p>
  <p>一个 Agent 可能需要尝试十次，才找到合适的构图、动作安排或相机轨迹。第十次的结果不应该只作为最终成片保存。前九次为什么失败、哪些参数被修改、修改后画面发生了什么，同样值得记录。</p>
- <p>这些轨迹包含了模型原本没有直接学会的东西：什么样的条件更容易得到目标结果，什么样的修改能够解决某类错误，以及哪些变量之间存在依赖关系。</p>
+ <p>不过，第十次做对了，并不能说明最后改的每一项参数都有用。如果相机和人物的位置一起变了，可以分别撤回其中一项修改，再看遮挡问题是否重现。</p>
  <p>训练可以利用这些数据，让模型逐渐学会直接预测搜索后得到的好方案。原本需要多轮试错才能找到的结果，之后可能成为模型一次生成的起点。</p>
  <p>这并不意味着搜索会消失。它意味着搜索得到的经验可以被蒸馏回模型，让后续任务少走一些弯路。推理时的探索因此不只是消耗算力，也可能成为下一轮训练的来源。</p>
 
  <h2 id="cn3">3. CPU vs. GPU：通用智能与专用视觉计算</h2>
 
- <h3>3.1 理解规律，不等于实现完整的输出分布</h3>
- <p>理解一个函数的规律，不等于拥有高效表示它全部输出的机制。一个模型可以解释光线如何在玻璃中折射，也可以写出描述折射的程序；但这不意味着它已经能够以有限的计算，准确实现不同杯壁厚度、液体状态、环境光和观察视角共同作用下的全部视觉结果。</p>
- <p>这里至少存在三个不同层次：理解系统遵循什么规律，表示系统当前处于什么状态，以及把状态实现为具体的观测结果。三者相互关联，却不能互相替代。理解流体力学不等于能够实时模拟任意湍流；理解光学规律也不等于能够低成本重现复杂材质与光照交互。</p>
- <p>对于视觉智能，这个区别尤其重要。LLM 可以掌握大量关于世界的抽象知识，却不必然拥有一个足够高效的机制，去表达这些知识在连续视觉空间中的全部后果。Diffusion 的价值，正是在数据中学习那些难以逐项写成规则的高维视觉分布。</p>
+ <h3>3.1 从描述规律到算出画面</h3>
+ <p>描述一个系统的规律可能只需要几行公式，计算它的行为却可能耗费大量算力。即使规律已知，具体场景的初始状态和边界条件也未必齐全。</p>
+ <p>拿玻璃杯来说。折射定律几行就能写完。要还原桌上那片亮纹，还得知道杯壁有多厚、杯子里装了多少水、光从哪里来。即使这些信息都齐了，算出光线经过多次折射后落在哪里，仍然要付出计算成本。</p>
+ <p>要精确复原某一只杯子投下的亮纹，缺失的信息还得靠更多观测来补。如果只是为电影拍一个可信的镜头，同样的构图下可以有许多种合理的光影。Diffusion 的价值，就在于从数据中学习这些条件下可能出现的视觉结果。</p>
  <p>Wang[3] 用 SVG 和自然图像的差异说明了这种表示成本。几条路径、几种颜色就能画出一个图标，要用同样的方式画出照片里的发丝、树叶和反光，却需要大量图元。直接逐像素输出也很昂贵。按他文中的估算，假设每个像素用一个 Token，每秒输出 100 个 Token，生成一张 1024×1024 的图像需要近 3 小时。按每秒 24 帧计算，生成一秒 1080p 视频则需要近 6 天。</p>
  <p>代码生成绕开了逐像素输出，让程序去调用渲染器，这是重要的进步。但它并没有消除视觉实现的计算，只是把计算从 Token 输出转移到了程序执行、资产准备、渲染和反复迭代上。<strong>代码缩短的是描述，不一定减少把描述展开成复杂观测所需的计算量。</strong></p>
 
@@ -210,7 +211,7 @@
  <h3>4.3 Perceptual Grounding 与 Perceptual Freedom</h3>
  <p>技术分工还取决于任务本身。即使使用同一套生成工具，不同内容对真实性、可控性和可接受误差的要求也可能完全不同。</p>
  <p>现实人物、真实商品和日常物理现象都有大量共同经验作为参照，观众很容易发现细微的不自然；科幻场景、虚构建筑和人为创造的世界观，则没有唯一的现实样本可以逐项核对，创作空间更大。这并不意味着虚构世界不需要一致性，而是它的真实性更多来自内部规则是否自洽，而不是是否复现某个现实对象。</p>
- <p>因此，可以区分两种创作条件：<strong>Perceptual Grounding</strong>，即结果受到现实经验和可验证对象的严格约束；以及 <strong>Perceptual Freedom</strong>，即场景允许多种合理实现，创作者更关心世界观、风格和内部一致性。前者通常更需要精确控制、真实参考和细节可信度；后者可以给程序化构造和生成先验留下更大的发挥空间。Code-to-Video 与 Diffusion 的分工，不应该只由技术路线决定，也应该由任务对真实性的要求决定。</p>
+ <p><strong>Perceptual Grounding</strong> 描述画面在多大程度上受现实参照约束，<strong>Perceptual Freedom</strong> 描述创作者有多大的选择空间。两者可以在同一个镜头里并存。拍一支科幻风格的产品广告，瓶身和商标要对得上实物，瓶子背后的城市却可以凭空想象。Code-to-Video 与 Diffusion 怎样分工，得看画面里的哪些细节需要有据可查，哪些可以自由发挥。</p>
 
  <h3>4.4 比较完整任务的成本</h3>
  <p>代码生成与 Diffusion 应该在相同的质量和控制要求下比较。</p>
@@ -237,12 +238,14 @@
  <p>当然可以继续写：路灯是什么颜色，人物穿什么衣服，相机跟在什么位置。但描述应该一直细化到哪里？</p>
  <p>问题不是语言绝对无法表达视觉，而是为每一个连续细节逐项命名、编码和传输，通常不是经济的接口。没有写进 Prompt 的信息并没有从任务里消失。它必须由模型参数、外部资产或模拟过程补回来。</p>
  <p>更强的 LLM 可以更准确地指定意图，却不会让视觉知识自动变得多余。如果一个自回归系统接入视觉 Tokenizer 和专门的生成过程，这些能力依然存在，只是被组织进了更大的系统。</p>
- <p>这里还隐藏着一个重要区别：无条件生成试图独立覆盖整个视觉分布，而强条件生成只需要处理给定约束之后剩余的不确定性。假设需要生成一个人拿起玻璃杯的视频。无条件模型必须同时决定人物身份、杯子位置、动作轨迹、接触时刻、光照、材质和背景；如果人物身份、杯子位置、动作顺序和关键接触已经由上游模型确定，生成器就不必在每次采样时重新决定这些事实。</p>
- <p>从信息论角度看，给定条件后，不确定性平均而言不会增加：</p>
+ <p>还是这段雨夜的视频。只给一句 Prompt，人物走哪条路、相机从哪边跟拍，都还没定。如果再给出人物和相机的轨迹，生成器就可以沿用这些决定，把计算留给雨水打在衣服上、倒影被脚步打散这样的细节。</p>
+ <p>把离散编码后的目标视频记为 <math><mi>X</mi></math>，把相机轨迹等条件记为 <math><mi>C</mi></math>。假设相关的熵有限，给定条件后，不确定性平均而言不会增加：</p>
  <div class="eq" id="cn-entropy"><math displaystyle="true"><mi>H</mi><mo>(</mo><mi>X</mi><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><mi>C</mi><mo>)</mo><mo>≤</mo><mi>H</mi><mo>(</mo><mi>X</mi><mo>)</mo><mo>.</mo></math></div>
- <p>这里的条件可以是文本、图像、几何、运动轨迹、场景状态或其他结构化控制信号。条件熵并不等同于实际训练难度：条件可能不准确，也可能彼此矛盾，模型还必须学会正确使用它们。但这个关系说明了强条件的价值：它不是给生成器增加一份额外负担，而是把已经确定的部分从生成任务中移走。</p>
+ <p>不过，给定 Prompt <math><mi>P</mi></math> 之后，这条轨迹能提供多少额外信息，还得看它是怎么来的。要复原一段拍过的视频，从原片里估出的相机轨迹，可以提供文字里没有的证据。如果轨迹完全由 Prompt 推导出来，即 <math><mi>C</mi><mo>=</mo><mi>f</mi><mo>(</mo><mi>P</mi><mo>)</mo></math>，那么 <math><mi>I</mi><mo>(</mo><mi>X</mi><mo>;</mo><mi>C</mi><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><mi>P</mi><mo>)</mo><mo>=</mo><mn>0</mn></math>。把一句话扩写成一万行代码，也没有增加关于原片机位的信息。</p>
+ <p><strong>即使没有引入新的观测，结构化条件依然可以减少重复计算。</strong> LLM 可能已经做了大量空间推理，才把“绕到人物身后”变成一条避开障碍物的轨迹。把轨迹直接传下去，生成器就不必每次都从文字里重新推算。</p>
+ <p>创作新视频时，还多了一层价值。此时没有唯一的原始机位需要还原。Agent 可以选定一条轨迹，存下来，下一次改衣服、换光照时，镜头还是沿着原来的路线走。</p>
  <p><strong>Diffusion 不需要重新发现整个世界。它需要在理解模型已经确定的条件下，把剩余的不确定性实现好。</strong></p>
- <p>Diffusion 的价值就在于：它可以在条件给定之后，学习并实现那些没有被抽象描述穷尽的视觉自由度。这个功能值得长期研究，但它最终不一定只能由今天的 Diffusion 架构实现。</p>
+ <p>当然，条件熵降低，并不保证模型更容易训练或采样更快。生成器还得学会区分哪些条件必须严格执行，哪些只适合作为参考。</p>
 
  <h3>5.2 显式时空约束与跨镜头一致性</h3>
  <p>如果相机必须沿着一条给定曲线运动，直接传入轨迹，比先把轨迹翻译成长篇文字更合适。</p>
@@ -254,7 +257,7 @@
 
  <h3>5.3 用干预学习可靠的控制</h3>
  <p>重建质量很高，并不意味着一个表示已经适合被控制。</p>
- <p>假设一座灯塔的照片里，光总是从左侧照来。塔身右边较暗，可能是背光，也可能是墙漆本来更深。两种解释都能拟合原来的照片。把光源移到右侧，区别才会显现：阴影应该改变，墙漆颜色应该保留。</p>
+ <p>假设一座灯塔的照片里，光总是从左侧照来。塔身右边较暗，可能是背光，也可能是墙漆本来更深。两种解释都能拟合原来的照片。把光源移到右侧，区别才会显现：阴影和墙面在画面里的明暗应该改变，墙漆的固有反射率应该保持不变。</p>
  <p>原来的照片要求模型解释已经发生的结果；新的光照要求它预测一次改动的后果。这就是重建与可控生成之间的距离。</p>
  <p>对 Diffusion 也一样。降低去噪误差，并不能自动让模型理解材质与光照应该怎样分开。如果希望模型支持独立调光，训练数据就应该包含成组干预：相机不变、材质不变，只有光源改变。模型需要学会哪些像素应该随之变化，哪些内容必须保持。</p>
  <p>因此，数据工作的重点不能只是收集更多成片。还要构造<strong>能够解释变化的成组样本</strong>。它们告诉模型，改变一个变量时，哪些东西应该跟着变，哪些东西必须保持。</p>
@@ -286,10 +289,10 @@
  <h2 class="part" id="cn-part-2" data-sec="II"><span class="section-label" lang="en">Part II · The Transition</span>理解与生成如何共同进化？</h2>
  <p>Part I 讨论的是系统分工：LLM 负责理解和规划，图形学与代码提供显式控制，Diffusion 实现难以逐项描述的视觉分布。接下来需要追问：这种分工是否只能停留在推理时的工具调用？还是说，理解与生成也可以在训练中相互改变？</p>
 
- <h2 id="cn7">7. Diffusion as a Realizer, Not a World Model</h2>
- <p>Diffusion 可以被看作 LLM / World Model 的 Realizer：它把抽象意图和结构化状态实现为具体的感知结果。但这不意味着 Diffusion 应该独立成为另一个 World Model。</p>
- <p>如果要求一个生成模型同时从像素中学会实体身份、关系、物理状态、长期因果规律，以及光照、材质、纹理和运动的全部细节，模型就必须在同一个高维目标中处理性质不同的信息。画面中大面积的光影变化可能并不改变世界状态；一个很小的接触事件却可能决定后续发生什么。单纯拟合视觉分布，并不能保证模型会优先学到对未来最重要的状态转移。</p>
- <p>更合理的分工是：World Model 负责理解和组织世界中的实体、关系、状态与可能的变化；Diffusion 负责在这些条件下实现高保真的视觉观测。前者回答“发生了什么、接下来可能发生什么”，后者回答“在这些状态和条件下，世界会呈现出什么样子”。两者可以联合训练、相互约束，但没有必要把全部世界知识都压进生成器。</p>
+ <h2 id="cn7">7. Diffusion as a Realizer</h2>
+ <p>给定场景状态和拍摄条件，Diffusion 可以充当 Realizer，把 LLM 的意图和 World Model 预测的状态转化为具体的画面。</p>
+ <p>比如，手指碰到杯柄之后，杯子会不会跟着手移动，是一个状态预测问题。假设杯子已经被拿起来了，从相机的位置看，手指会挡住杯柄的哪一部分，则是 Realizer 要回答的问题。</p>
+ <p>这两项工作可以由同一个模型承担。把它们分开讨论，是为了看清生成画面这件事本身能给理解带来什么。</p>
  <p>生成结果仍然可以反过来改善理解。它能暴露计划中的缺口，失败能指出条件之间的矛盾，成对的修改能说明一个抽象变量究竟怎样影响观测。这些信息有助于改善世界表示。</p>
  <p>以玻璃杯为例。识别它时，模型可以忽略杯壁厚度、环境反射与桌面焦散，仍然给出正确答案。生成同一个杯子时，这些差异就重新变得重要：杯壁稍厚一点，光路可能变化；光源移位，反射与阴影需要一起改变。</p>
  <p>许多理解任务允许模型对外观变化保持不敏感，生成任务却要求它对其中一部分变化负责。如果这种要求进入共享表示，“玻璃”“透明”“光照”就不再只是标签，而会对应更具体的可观察关系。</p>
@@ -307,13 +310,13 @@
  <p>前面讨论的是推理时的分工：理解模型负责识别目标、组织条件和评价结果，生成模型负责把这些条件实现为具体的视觉观测。但如果两者始终只是通过一次工具调用连接，它们的能力提升仍然相对独立。更有价值的方向，是让理解与生成形成一个持续的反馈闭环。</p>
  <p>这个闭环可以从一个具体过程开始：模型先观察输入，识别对象、关系、动作和场景状态；再根据任务目标形成条件，调用生成模型得到一个视觉结果；随后，理解模型重新检查结果，判断哪些要求已经满足、哪些状态发生了偏差，以及下一步应该修改什么。生成不再是流程的终点，而成为理解模型检验自身判断的一种方式。</p>
  <p>关键在于，生成结果提供了额外的反馈。一个结构条件可能在语言层面看起来完整，但只有真正生成之后，才会暴露出条件之间的冲突、表示中的缺失，或者模型尚未掌握的视觉规律。例如，模型能够识别玻璃杯，也能描述它的位置，却可能无法在改变光源后正确预测折射和反射。生成结果把这种抽象理解与具体视觉后果之间的差距显露出来，评价过程再将差距转化为可操作的修正信号。</p>
- <p id="cn-loop-ceiling" style="scroll-margin-top: calc(var(--nav-h) + 20px)"><strong>我认为，相比只用 Blender，引入 Diffusion 有机会提高整个闭环的上限。</strong> 比如，Agent 看得出一件外套太僵硬，但在现有的材质和布料参数下，试了很多次也未必能调出自然的垂坠感。给定同样的姿态和机位，Diffusion 可以借助学到的视觉先验，生成一个更自然的版本，供 Agent 对照着改。</p>
+ <p id="cn-loop-ceiling" style="scroll-margin-top: calc(var(--nav-h) + 20px)"><strong>相比只用 Blender，引入 Diffusion 有机会提高整个闭环的上限。</strong> 比如，Agent 看得出一件外套太僵硬，但在现有的材质和布料参数下，试了很多次也未必能调出自然的垂坠感。给定同样的姿态和机位，Diffusion 可以借助学到的视觉先验，生成一个更自然的版本，供 Agent 对照着改。</p>
  <p>在《Last Train》的<a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#guided-rounds" target="_blank" rel="noopener">另一组实验</a>里，NVIDIA Sana 团队让 MiniMax H3 参考 Fable 5.2 的第一版画面，逐个镜头重新生成。Fable 参考这些画面修改场景，在保留原有构图和叙事的同时，改善了服装、材质和光照。[6]</p>
  <figure class="post-film" id="cn-last-train" style="scroll-margin-top: calc(var(--nav-h) + 20px)">
   <video controls playsinline preload="none" width="1286" height="360" style="aspect-ratio: 1286 / 360" aria-label="Last Train · Fable 5.2 · Round 2 without and with MiniMax H3 feedback" poster="https://huggingface.co/datasets/Efficient-Large-Model/Sana-assets/resolve/main/Can-LLMs-Replace-Video-Diffusion/media/films/story-h3-rounds.jpg" src="https://huggingface.co/datasets/Efficient-Large-Model/Sana-assets/resolve/main/Can-LLMs-Replace-Video-Diffusion/media/films/story-h3-rounds.mp4"><a href="https://huggingface.co/datasets/Efficient-Large-Model/Sana-assets/resolve/main/Can-LLMs-Replace-Video-Diffusion/media/films/story-h3-rounds.mp4" target="_blank" rel="noopener">Last Train · Fable 5.2</a></video>
   <figcaption class="note"><a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#guided-rounds" target="_blank" rel="noopener"><em>Last Train</em></a> · Fable 5.2 第二轮 · NVIDIA Sana [6]<br>左侧未参考 H3，右侧参考了 H3 生成的画面。</figcaption>
  </figure>
- <p>值得注意的是，两边都是 Fable 的第二版，只有一边用到了 H3 的画面。同样是再改一轮，Diffusion 让 Agent 多看到了一种可行的改法。如果再把经过验证的改进蒸馏回生成模型，今天反复修改才得到的效果，下一次就有可能出现在第一版里。</p>
+ <p>值得注意的是，两边都是 Fable 的第二版，只有一边用到了 H3 的画面。同样是再改一轮，Diffusion 让 Agent 多看到了一种可行的改法。但轮数相同不代表计算预算相同。要判断调用 H3 是否划算，还得让另一组把这笔预算用在更多轮 Blender 预览上，再比较两组的成片。如果再把经过验证的改进蒸馏回生成模型，今天反复修改才得到的效果，下一次就有可能出现在第一版里。</p>
  <p>这并不意味着生成任务天然会提升所有理解能力。只有当生成结果能够被可靠评价，反馈能够定位到具体的条件或表示缺陷，而且这些信息能够进入后续训练时，闭环才真正产生学习价值。<strong>理解负责提出结构化假设，生成负责把假设变成可观察的结果，评价与反馈则告诉模型它还没有理解什么。</strong></p>
 
  <h2 id="cn9">9. From Feedback to Learning：让闭环真正改善模型</h2>
@@ -330,21 +333,22 @@
  <p>这里需要先区分两个问题：视频模型能否独立承担完整 World Model 的职责，以及视觉模型是否仍然是构建 World Model 的关键组成部分。前一个问题的答案未必乐观，后一个问题却很明确。</p>
 
  <h2 id="cn10">10. A Visual Model Is Not the Whole World Model</h2>
- <p>让一个视频生成模型独立承担完整的 World Model，可能既困难，也没有必要。</p>
- <p>视频模型直接面对的是高维、连续、强相关的观测序列。它需要同时处理对象身份、空间关系、运动、接触、遮挡、光照、材质和纹理。这些信息对未来预测的重要性并不相同。第 7 节提到的接触事件，哪怕只占几个像素，也可能决定物体接下来是否移动。单纯扩大视频模型的规模，或者继续优化下一帧与下一段视频的生成质量，并不能保证模型会优先学到这些决定未来的状态和规律。</p>
+ <p>Diffusion 能不能学习世界动态？在一些环境里，已经有人给出了肯定的答案。DIAMOND 用扩散模型模拟 Atari 环境中的状态变化，并让 Agent 在这个模型里学习如何行动。[8]</p>
+ <p>但在开放环境中，仅靠预测接下来的画面，今天的视频 Diffusion 还很难独自承担通用世界模型的全部职责。</p>
+ <p>视频模型直接面对的是高维、连续、强相关的观测序列。它需要同时处理对象身份、空间关系、运动、接触、遮挡、光照、材质和纹理。这些信息对未来预测的重要性并不相同。第 7 节提到的手指和杯柄之间的接触，哪怕只占几个像素，也可能决定物体接下来是否移动。单纯扩大视频模型的规模，或者继续优化下一帧与下一段视频的生成质量，并不能保证模型会优先学到这些决定未来的状态和规律。</p>
  <p>更重要的是，World Model 不必把所有能力都压进同一个生成网络。理解对象和任务、组织状态、预测动作后果、求解明确的物理机制，以及实现复杂的视觉观测，本来就是不同性质的工作。要求一个视频模型同时承担它们，容易把大量计算花在拟合观测细节上，却没有明确保证它掌握了任务真正需要的状态转移。</p>
  <p>因此，视频模型不一定要成为智能系统的中枢。它可以是 World Model 中负责视觉实现的一部分；状态理解、规划和评价可以由 LLM/VLM 或其他专门模块承担；明确可计算的物理过程也可以交给模拟器。这样的分工不是在否定视觉模型的长期价值，而是在避免把所有世界知识都误认为必须由像素预测独立学出来。</p>
- <p><strong>视觉模型即使不独自承担 World Model 的全部职责，也可以是构建 World Model 的关键组成部分。</strong></p>
+ <p><strong>从连续视觉信号中学会识别那些决定未来的细微变化，对构建通用世界模型至关重要。</strong></p>
 
  <h2 id="cn11">11. World State：系统究竟需要持续保留什么？</h2>
  <p>如果不要求视频模型独立承担全部世界知识，真正值得研究的问题就变成：系统需要保留什么，才能理解当前世界、预测未来，并对世界施加干预？</p>
- <p>视频是世界留下的观测，World State 则是系统根据观测与历史动作，对世界当前状态形成的持续估计。单帧图像可以告诉模型桌上有一个杯子；但要理解一段连续动作，系统还需要知道几帧中的杯子是不是同一个、手是否已经碰到杯子、杯子是否已经离开桌面，以及人物是否已经松手。这些信息不会完整地存在于某一帧里，而需要跨时间关联和更新。</p>
- <p>因此，World State 不应该是对当前画面的完整复制，而应该是<strong>足以支持未来预测与行动的最小持久化表示</strong>。它需要保留实体身份、空间关系、关键接触、运动状态，以及那些会改变后续演化的变量；不必把每一道反光、每一处纹理都长期存进状态表示。后者可以在需要生成观测时，根据状态、视角、光照和材质重新实现。</p>
+ <p>视频只记录了世界的一部分。系统需要结合历次观测和动作，不断更新对当前世界状态（World State）的估计。单帧图像可以告诉模型桌上有一个杯子；但要理解一段连续动作，系统还需要知道几帧中的杯子是不是同一个、手是否已经碰到杯子、杯子是否已经离开桌面，以及人物是否已经松手。这些信息不会完整地存在于某一帧里，而需要跨时间关联和更新。</p>
+ <p>因此，<strong>对于给定的任务和预测时域，状态表示要足以支持预测与行动，同时尽可能紧凑。</strong> 它需要保留实体身份、空间关系、关键接触、运动状态，以及那些会改变后续演化的变量；不必把每一道反光、每一处纹理都长期存进状态表示。后者可以在需要生成观测时，根据状态、视角、光照和材质重新实现。</p>
  <p>例如，一个人把杯子放在桌上后转身离开。未来预测需要知道杯子是否放稳、位置是否改变、人物是否已经松手；杯壁上的高光具体落在哪里，通常不属于决定后续状态的必要信息。反过来，手指是否真正碰到开关，虽然只涉及很小的图像区域，却可能决定下一秒灯是否点亮，不能因为它在像素中占比小就被压缩掉。</p>
- <p>这也解释了为什么 World State 不是普通意义上的记忆。记忆可以保存过去发生过什么；World State 更重要的作用，是保留当前仍然成立、并会影响未来的事实。它需要随着新观测和动作不断更新，并支持系统回答：现在是什么状态？哪些事实已经改变？如果采取另一个动作，接下来会怎样？</p>
- <p>面向交互时，预测必须以动作作为条件。系统不仅要预测“接下来最可能发生什么”，还要回答“如果采取不同动作，未来会怎样变化”。可以将其写成：</p>
- <div class="eq" id="cn-state"><math displaystyle="true"><mi>p</mi><mo>(</mo><msub><mi>S</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn><mo lspace="0.08em" rspace="0.08em">:</mo><mi>t</mi><mo>+</mo><mi>H</mi></mrow></msub><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub><mo>,</mo><msub><mi>A</mi><mrow><mi>t</mi><mo lspace="0.08em" rspace="0.08em">:</mo><mi>t</mi><mo>+</mo><mi>H</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>)</mo><mo>,</mo></math></div>
- <p>其中，<math displaystyle="true"><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub></math> 表示当前 World State，<math displaystyle="true"><msub><mi>A</mi><mrow><mi>t</mi><mo lspace="0.08em" rspace="0.08em">:</mo><mi>t</mi><mo>+</mo><mi>H</mi><mo>−</mo><mn>1</mn></mrow></msub></math> 表示候选动作序列。系统需要比较不同动作带来的后果，再根据任务目标选择行动。这与单纯的视频续写不同：续写主要延续观测序列，动作条件预测则要求模型捕捉干预如何改变未来状态。</p>
+ <p>这也是保存历史和维护状态估计的区别。记忆可以保存过去发生过什么，状态估计则要反映哪些事实当前仍然成立、还会影响未来。它需要随着新观测和动作不断更新，并支持系统回答：现在是什么状态？哪些事实已经改变？如果采取另一个动作，接下来会怎样？</p>
+ <p>面向交互时，预测必须以动作作为条件。系统不仅要预测“接下来最可能发生什么”，还要回答“如果采取不同动作，未来会怎样变化”。在当前状态已知、候选动作由外部指定的情况下，可以写成：</p>
+ <div class="eq" id="cn-state"><math displaystyle="true"><mi>p</mi><mo>(</mo><msub><mi>S</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn><mo lspace="0.08em" rspace="0.08em">:</mo><mi>t</mi><mo>+</mo><mi>H</mi></mrow></msub><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub><mo>,</mo><mi>do</mi><mo>(</mo><msub><mi>A</mi><mrow><mi>t</mi><mo lspace="0.08em" rspace="0.08em">:</mo><mi>t</mi><mo>+</mo><mi>H</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>a</mi><mo>)</mo><mo>)</mo><mo>,</mo></math></div>
+ <p>其中，<math displaystyle="true"><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub></math> 表示当前 World State，<math displaystyle="true"><msub><mi>A</mi><mrow><mi>t</mi><mo lspace="0.08em" rspace="0.08em">:</mo><mi>t</mi><mo>+</mo><mi>H</mi><mo>−</mo><mn>1</mn></mrow></msub></math> 表示候选动作序列。这里的 <math><mi>do</mi></math> 表示主动把这串动作设为 <math><mi>a</mi></math>。系统需要比较不同动作带来的后果，再根据任务目标选择行动。这与单纯的视频续写不同：续写主要延续观测序列，动作条件预测则要求模型捕捉干预如何改变未来状态。仅凭观测数据中的相关性，未必能做到这一点。</p>
  <p><strong>好的 World State 不是对过去画面的最佳压缩，而是对未来最有用的信息保留。</strong></p>
 
  <h2 id="cn12">12. World Representation：形式不重要，能否支持推理与干预才重要</h2>
@@ -360,7 +364,7 @@
   <li><strong>Renderable：</strong>它能否被转换为可观察的视觉结果，供人或其他模型检查？</li>
  </ul>
  <p>这并不意味着每个因素都必须完全解耦。换一件衣服不应该改变人物身份，却应该改变布料形变；移动光源不应该改变几何，却应该改变反射和阴影。好的表示既要支持有意义的独立控制，也要保留世界中的条件依赖。</p>
- <p>如果选择 Latent 作为其中一种表示，Tokenizer 就会影响哪些信息能够进入后续模型。DA-VAE 的实验说明，在相同 Token 预算下，重建 PSNR 的下降可以与生成 FID 的改善同时发生。[8] 这提醒我们，表示不能只按还原当前画面的能力评价，还要看它是否保留状态变化、是否便于预测和控制，以及是否能让生成器有效地实现观测。JEPA 一类预测式表示学习则提供了另一种思路：模型不一定需要重建输入中的每一个像素，也可以通过预测视频中被掩蔽区域的特征来学习表示。[9]</p>
+ <p>如果选择 Latent 作为其中一种表示，Tokenizer 就会影响哪些信息能够进入后续模型。在 DA-VAE 的消融实验中，随着 Detail Alignment 的权重增加，重建 PSNR 持续下降，生成 FID 却持续改善。[9] 这说明，评价一种表示，不能只看它还原当前画面的能力，还要看它是否保留状态变化、是否便于预测和控制，以及是否能让生成器有效地实现观测。JEPA 一类预测式表示学习则提供了另一种思路：模型不一定需要重建输入中的每一个像素，也可以通过预测视频中被掩蔽区域的特征来学习表示。[10]</p>
  <p>但这些都只是候选实现。World State 可以由代码、图像帧、Latent 或混合表示承载；真正重要的是它能否成为不同模块共同读取、更新和干预的状态接口。</p>
 
  <h2 id="cn13">13. Toward a General Video Simulator：让不同能力围绕同一个状态协作</h2>
@@ -373,13 +377,20 @@
  <tbody>
   <tr><td><strong>LLM / VLM</strong></td><td>理解用户意图、识别场景、组织任务、规划动作并评价结果</td></tr>
   <tr><td><strong>World Representation</strong></td><td>承载对未来有用的实体、关系、几何与动态状态；形式可以是代码、图像帧、Latent 或混合表示</td></tr>
+  <tr><td><strong>Dynamics Model / State Transition</strong></td><td>根据当前状态与候选动作，预测下一时刻的状态及其不确定性</td></tr>
   <tr><td><strong>Graphics / Simulation</strong></td><td>处理明确、可计算、需要精确约束的几何与物理机制</td></tr>
   <tr><td><strong>Generative Model</strong></td><td>实现难以显式描述的高维视觉分布，包括外观、材质、形变和复杂动态</td></tr>
   <tr><td><strong>Feedback / Evaluation</strong></td><td>检查预测和生成是否满足状态、动作与任务约束，并将偏差转化为修正信号</td></tr>
  </tbody>
  </table>
- <p>这是一种功能分工，而不是固定的模型边界。某些任务可以由代码和图形学直接完成；某些任务需要生成模型补全复杂外观；另一些任务则需要先在状态空间中预测和比较，再把少数候选解码成视频。模块可以共享参数，也可以独立部署，关键是状态与控制信号能够在它们之间可靠传递。</p>
- <p>例如，机器人准备拿起桌上的杯子。LLM/VLM 理解任务并识别杯子、手和桌面；World Representation 记录杯子的位置、机器人手部的状态以及关键接触关系；规划模块提出候选动作；模拟器或状态预测模型估计不同动作的后果；生成模型则在需要视觉预览或结果呈现时，把预测状态实现为具体画面。执行之后，新的观测再用于更新状态，形成下一轮预测与行动。</p>
+ <p>设 <math><msub><mi>X</mi><mrow><mi>t</mi></mrow></msub></math> 是视觉观测，<math><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub></math> 是状态，<math><msub><mi>A</mi><mrow><mi>t</mi></mrow></msub></math> 是动作。假设当前状态已包含预测下一步所需的历史信息，拍摄条件也已给定，可以把其中三项学习任务写得更具体。</p>
+ <ul>
+  <li><strong>感知</strong> <math><mi>p</mi><mo>(</mo><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><msub><mi>X</mi><mrow><mo>≤</mo><mi>t</mi></mrow></msub><mo>,</mo><msub><mi>A</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo>)</mo></math>，根据已有的观测和过去的动作，估计当前状态。</li>
+  <li><strong>动态预测</strong> <math><mi>p</mi><mo>(</mo><msub><mi>S</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub><mo>,</mo><msub><mi>A</mi><mrow><mi>t</mi></mrow></msub><mo>)</mo></math>，给定当前状态和动作，预测下一步可能发生什么。</li>
+  <li><strong>视觉实现</strong> <math><mi>p</mi><mo>(</mo><msub><mi>X</mi><mrow><mi>t</mi></mrow></msub><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub><mo>)</mo></math>，把给定状态呈现为可见的画面。</li>
+ </ul>
+ <p>这三项任务可以由不同模块分担，也可以由同一个模型共享参数来完成。比如，系统可以先在状态空间中比较不同动作的后果，只把少数候选解码成视频。</p>
+ <p>例如，机器人准备拿起桌上的杯子。LLM/VLM 理解任务并识别杯子、手和桌面；World Representation 记录杯子的位置、机器人手部的状态以及关键接触关系；规划模块提出候选动作；Dynamics Model 可以结合物理模拟，预测不同动作下杯子会怎样移动；生成模型则在需要视觉预览或结果呈现时，把预测状态实现为具体画面。执行之后，新的观测再用于更新状态，形成下一轮预测与行动。</p>
  <p>这样的系统也能解释为什么视频模型的长期价值，不必取决于它是否独立成为智能核心。它可以负责实现那些难以用代码和显式规则完整描述的视觉分布，同时接受 World State 的约束；它不需要独自理解全部世界规律，却能成为模拟器中不可替代的视觉实现机制。</p>
  <p>一个系统是否真正接近 General Video Simulator，不能只看生成的视频是否流畅。它还需要检验实体身份能否跨遮挡保持，动作是否产生相应后果，改变关键条件后未来是否合理变化，模型能否泛化到未见过的对象与动作组合，以及长时间运行后状态是否稳定。</p>
  <p><strong>Visual Plausibility is not World Consistency。</strong>画面逼真是重要能力，却不能替代状态持久性、动作可控性和因果正确性。</p>
@@ -391,21 +402,26 @@
  <p>如果决定继续计算，可以按单位成本的预期信息增益来选择下一步：</p>
  <div class="eq" id="cn-compute"><math displaystyle="true"><msup><mi>a</mi><mo>∗</mo></msup><mo>=</mo><munder><mrow><mi>arg</mi><mspace width="0.18em"/><mi>max</mi></mrow><mi>a</mi></munder><mspace width="0.24em"/><mfrac><mrow><mi>𝔼</mi><mo>[</mo><mtext lang="en">Information Gain</mtext><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><mi>a</mi><mo>]</mo></mrow><mrow><mi>Cost</mi><mo>(</mo><mi>a</mi><mo>)</mo></mrow></mfrac><mo>.</mo></math></div>
  <p>这里的动作 <math displaystyle="true"><mi>a</mi></math> 可以是一次渲染、一次生成、一次视觉检查、一次状态预测，也可以是一次外部模拟。目标不是要求 Agent 精确计算每一步的信息增益，而是强调：计算应该优先投入最可能改变决策、减少关键不确定性的环节。</p>
- <p>Song 等人[10] 在多保真贝叶斯优化中给出了一种具体做法。他们用高斯过程估计一次低精度试验能在多大程度上减少对高精度目标函数的不确定性，再把预期的信息增益除以试验成本。如果直接做高精度试验更划算，就停止低精度探索。</p>
- <p class="worked"><strong>以选择机位为例。</strong> 假设我们想拍清楚手指握住杯柄的瞬间。可以把同一机位的低分辨率预览和最终渲染配对，分别标注接触点是否可见。用这些样本，就能估计看过预览后，对成片中接触点是否可见的判断还剩多少不确定性。</p>
- <p class="worked-end">假设完整渲染需要 10 秒，预览只要 1 秒，却能消除一半的不确定性。以完整渲染为准，预览每秒提供的信息量就是它的 5 倍，值得先做。反过来，如果手指和杯柄之间只差几个像素，预览根本分辨不出来，算力就更值得花在接触那一帧的局部高分辨率渲染上。</p>
+ <p>Song 等人[11] 在多保真贝叶斯优化中给出了一种具体做法。他们用高斯过程估计一次低精度试验能在多大程度上减少对高精度目标函数的不确定性，再把预期的信息增益除以试验成本。如果直接做高精度试验更划算，就停止低精度探索。</p>
+ <p class="worked"><strong>以选择机位为例。</strong> 假设镜头要拍清楚手指握住杯柄的瞬间。可以把同一机位的低分辨率预览和最终渲染配对，分别标注接触点是否可见。用这些样本，就能估计看过预览后，对成片中接触点是否可见的判断还剩多少不确定性。</p>
+ <p class="worked-end">假设完整渲染需要 10 秒，预览只要 1 秒，却能消除一半的不确定性。以完整渲染为准，预览每秒提供的信息量就是它的 5 倍。但如果无论预览结果如何都得完整渲染，而且两次计算不能复用，先看预览反而要多等 1 秒。如果手指和杯柄之间只差几个像素，预览根本分辨不出来，算力就更值得花在接触那一帧的局部高分辨率渲染上。</p>
  <p>这也把前面几章重新连接起来。World Representation 决定系统能够利用什么信息；不同模块提供不同的计算方式；Value of Computation 决定当前应该调用哪一种能力、投入多少预算。静止背景可能只需要低成本压缩，关键接触需要更精确的状态推断，复杂外观则可以交给生成模型。计算分配应该跟着任务中的不确定性和错误类型走，而不是被固定的模型调用流程决定。</p>
  <p><strong>智能不仅体现在能否做出更好的预测，也体现在能否判断下一次值得计算什么。</strong></p>
 
  <h2 id="cn-conclusion" data-sec="C">Conclusion · Beyond Generation, Toward World Simulation</h2>
  <p><strong>Maybe Astra is all you need. But what does Astra need?</strong></p>
- <p>短期内，视频模型可能正在失去作为智能核心的地位。随着 LLM Agent 在理解、规划、工具调用和结果评价上的进步，视频模型不再需要独立承担整个世界模型的职责。但这不意味着它的价值下降。恰恰相反，当通用模型能够更准确地理解用户意图、组织任务并控制生成过程，视频模型的产品化反而变得更加触手可及。它可以从一个试图独立理解世界的模型，转变为一个能够被可靠调用、融入真实工作流的视觉生成基础设施。</p>
+ <p>短期内，视频模型可能不再需要争夺智能系统的中心位置。随着 LLM Agent 在理解和规划上的进步，生成过程可以得到更准确的控制，视频模型也就更容易进入真实的创作流程。一个能稳定执行计划、支持反复修改的生成器，本身就很有价值。</p>
  <p>中期，理解与生成需要共同学习：理解提供更好的条件和评价，生成暴露表示中的缺口，真实观测负责校准两者。产品反馈也会成为新的训练信号，让模型在真实创作任务中逐渐学会那些难以被显式描述的视觉经验。</p>
  <p>长期来看，产品化只是视觉智能发展的一段旅程，而不是终点。视觉世界仍然包含大量难以被语言完整描述、难以被显式规则穷尽的知识。空间、运动、物理交互、连续状态变化，以及人类长期积累的默会知识，都还有广阔的探索空间。一个模型能够生成逼真的视频，不代表它真正理解了视频中的世界；能够预测下一帧，也不代表它掌握了动作与未来状态之间的因果关系。</p>
- <p><strong>短期内，视频模型需要学会成为更好的工具；长期来看，视觉模型仍然需要探索如何成为更好的世界模型。</strong></p>
+ <p><strong>短期内，视频模型需要学会成为更好的工具。长期来看，从连续的视觉观测中学习世界如何随动作而变化，仍是构建通用世界模型的关键。</strong></p>
  <p>Diffusion 的价值不在于永远占据生成系统的中心，而在于它提供了一种从数据中学习复杂视觉分布、并将抽象条件转化为感知结果的机制。World Model 不必亲自生成每一处视觉细节，Realizer 也不必独自理解全部世界规律。真正重要的是，两者能否通过足够丰富的表示和可靠的控制接口协同工作。</p>
  <p>视觉智能的下一步，不是让一个模型包办所有事情，而是让每一种计算都承担它最擅长、也最值得付出的部分。</p>
  <p><strong>最终目标不是生成更多像素，而是用更少的计算学到更多关于世界的知识，并把这些知识可靠地实现出来。</strong></p>
+ <p id="cn-rain" style="scroll-margin-top: calc(var(--nav-h) + 20px)">要看生成结果能否经得起下一次修改，不妨回到《Vesper House》里那扇挂着雨滴的窗前。假设导演看完第一版，只提了一条意见。</p>
+ <blockquote>镜头再晚半秒穿过玻璃。我想看那两滴雨先汇到一起。</blockquote>
+ <p>第一遍拍的时候，哪两滴雨合流，生成器大可以自己决定。导演说出“那两滴”的瞬间，事情就变了。下一版得找回它们，沿用原来的运动，让相机晚到半秒。窗上的倒影、焦点的变化和透过水滴看到的那一小块天空，也得跟着新机位重新算。</p>
+ <p>第一版里偶然出现的一处细节，就这样成了下一版必须保留的事实。</p>
+ <p><strong>第一遍，给我一场雨。第二遍，我要刚才那两滴。</strong></p>
 </section>
 
 <section class="lang" id="en" lang="en">
@@ -452,24 +468,25 @@
   <figcaption class="note">Thomas Ricouard, OpenAI · <a href="https://developers.openai.com/showcase/vesper-house" target="_blank" rel="noopener"><em>Vesper House</em></a> [2]</figcaption>
  </figure>
  <p>If an LLM can already understand a scene, write code and call a renderer, why do we still need diffusion?</p>
- <p>Before calling the renderer, the model has to specify the geometry, materials and motion of the scene in code. That step alone can take considerable time and compute.</p>
+ <p>Before calling the renderer, the model has to prepare the geometry, materials and motion data the scene requires. That step alone can take considerable time and compute.</p>
  <p>A drop hits the water. The rim of the splash curls outward into a crown, then breaks into tiny droplets. Silk slips over the edge of a table, folds traveling down the fabric as the tension shifts. Light passes through a drinking glass, tracing bright patterns across the table that change with the shape of the glass and the position of the light. These phenomena are easy to describe. The hard part is turning all of them into accurate programs we can afford to run.</p>
  <p><strong>Knowing what a scene should look like doesn’t mean we can produce it efficiently.</strong></p>
  <p>Take that drop of water. For a close-up, Astra could specify where and when it hits the surface and how the camera moves. The rim of the splash could curl up and break into droplets in any number of plausible ways. A diffusion model can learn that variation from video and generate one such outcome under the given conditions.</p>
- <p>That’s why I think advances in LLMs make diffusion more important. The more precisely an LLM can specify what must hold, the more the generator can focus on the visual details that remain open and are hard to program individually.</p>
- <p>I’ll explore how that division of labor might evolve over three time horizons.</p>
+ <p>Better LLMs pull diffusion in two directions. Some tasks we used to give a generator now take just a few lines of code. In other cases, we could already generate beautiful images but had too little control over the details that mattered to put them to use. LLMs can now turn those requirements into conditions a generator can use directly.</p>
+ <p>Diffusion models have learned rich visual priors. Even when a model can produce a convincing splash, the shot may be usable only if the splash occurs in the right spot at the right frame. <strong>The more precisely an LLM specifies those conditions and the more reliably a generator follows them, the more useful those priors become.</strong></p>
+ <p>This essay follows that division of labor across three time horizons.</p>
  <ul>
   <li><strong>Short term · Replace Blender.</strong> Give generative models controls close to those of graphics software so an agent can call them directly to produce visuals.</li>
   <li><strong>Medium term · Co-evolution.</strong> Use understanding to plan, evaluate and refine what we generate, then use the process of generation to improve the model’s representation of the world.</li>
   <li><strong>Long term · Beyond Diffusion.</strong> Look beyond scaling today’s generators and rethink how we represent, learn and predict continuous visual signals.</li>
  </ul>
- <p><strong>With limited compute, we need to distinguish the facts we must control explicitly, the information we need to retain and the details we can leave to the model.</strong></p>
+ <p><strong>With limited compute, the key is to distinguish what requires explicit control, what must persist and what the model can fill in.</strong></p>
 
  <h2 class="part" id="en-part-1" data-sec="I"><span class="section-label" lang="en">Part I · The Present</span>Why Do LLMs Make Diffusion More Important?</h2>
 
  <h2 id="en1">1. The Astra Moment — When Perception Becomes a Generative Ability</h2>
  <p>A model can now build a scene on its own. The more consequential development is that perception, reasoning and action are beginning to work together in a single loop.</p>
- <p>Visual generation used to start with a prompt and end with an image or a video. The model produced the result, and the user judged whether it was good enough. When something looked wrong, the user had to revise the description and hand the task back to the model. The generator itself played little part in inspecting or correcting its work.</p>
+ <p>In a typical text-to-image or text-to-video interface, generation starts with a prompt and end with an image or a video. The model produces the result, and the user judges whether it’s good enough. When something looks wrong, the user often revises the description and hands the task back to the model. The generator itself plays little part in inspecting or correcting its work.</p>
  <p>An agent can take a different approach. First it examines the source material to identify objects, spatial relationships and motion. It translates that understanding into a program, scene parameters or tool calls. Once it runs them, it can inspect the result, see where it diverges from the goal and adjust its next move. Visual content becomes something the agent can examine and manipulate repeatedly as it reasons, even after the first round of generation.</p>
  <p><strong>The model can now turn perceptual skill into generative skill.</strong> It can afford an imperfect first attempt. As long as it can spot a discrepancy, trace it to its cause and find an effective way to make an edit, it can work toward the goal over several rounds.</p>
  <p>This goes beyond conventional prompt following, where the central question is whether the model understood the instruction. Agentic generation also asks whether the model can turn that understanding into an executable plan, inspect the outcome and act on feedback. What began as a mapping from input to output becomes a continuous feedback loop.</p>
@@ -494,16 +511,16 @@
  <h3>2.2 Teaching the model what search uncovers</h3>
  <p>Iterative editing has another benefit. It produces training data.</p>
  <p>An agent may need ten attempts to find the right composition, choreography or camera path. Alongside the finished shot from the tenth attempt, it’s worth recording why the first nine failed, which parameters changed and how each change affected the image.</p>
- <p>Those trajectories capture things the model hadn’t learned directly. They reveal which conditions tend to yield the desired result, which edits fix a given type of error and which variables depend on one another.</p>
+ <p>Getting the tenth attempt right tells us little about which edits helped. If the camera and the character both moved, we can undo one change at a time and check whether the occlusion returns.</p>
  <p>Training on these records can teach the model to predict the good solutions it found through search. A result that once took many rounds of trial and error could become the starting point for a first attempt.</p>
  <p>Search will still have a role. Distilling the experience it yields back into the model can spare future tasks some of those detours. The compute we spend exploring at inference time can also give us data for the next round of training.</p>
 
  <h2 id="en3">3. CPU vs. GPU — General Intelligence and Specialized Visual Computing</h2>
 
- <h3>3.1 From understanding a rule to generating the full output distribution</h3>
- <p>Knowing the rule behind a function gives us no guarantee that we can represent all its outputs efficiently. A model may be able to explain how light refracts through glass and even write a program to describe it. Can it also produce, accurately and on a limited compute budget, the full range of visual effects that arise as the thickness of the glass, the state of the liquid, the ambient light and the viewing angle vary together?</p>
- <p>At least three distinct tasks are involved. We need to understand the laws a system follows, represent its current state and turn that state into concrete observations. The three are closely related, but each takes work of its own. Knowing fluid mechanics hardly equips us to simulate arbitrary turbulent flows in real time. Knowing optics alone won’t let us reproduce complex interactions between materials and light at low cost either.</p>
- <p>The distinction matters especially for visual intelligence. An LLM can hold a great deal of abstract knowledge about the world and still lack an efficient way to express all its consequences in a continuous visual space. Diffusion lets us learn from data the high-dimensional visual distributions that are so difficult to specify one rule at a time.</p>
+ <h3>3.1 From describing a rule to rendering a scene</h3>
+ <p>The laws governing a system can be concise even when computing its behavior is expensive. And even if we know the laws, we may still lack the initial and boundary conditions for the scene in front of us.</p>
+ <p>Take a drinking glass. The law of refraction fits in a few lines. To reproduce the pattern of light on the table, we also need the thickness of the glass, the water level and the direction of the light. Even with all that information, tracing where the light lands after several refractions still takes compute.</p>
+ <p>Reproducing the exact pattern cast by a particular glass may require more observations to fill in the missing information. For a convincing film shot, many patterns of light could work within the same composition. Diffusion lets us learn the distribution of plausible visual outcomes under those conditions from data.</p>
  <p>Wang[3] illustrates the cost of representation by comparing SVG with natural images. A few paths and colors can describe an icon. Capturing the strands of hair, leaves and reflections in a photograph the same way takes far more primitives. Emitting pixels one at a time is costly too. In Wang’s example, at one token per pixel and 100 tokens per second, a 1024 × 1024 image would take nearly three hours. One second of 1080p video at 24 frames per second would take almost six days.</p>
  <p>Generating code that calls a renderer is a major advance over emitting individual pixels. The work of producing the visuals shifts from token output to running the program, preparing assets, rendering and iterating. <strong>Code can shorten the description while leaving the cost of turning it into a complex observation just as high.</strong></p>
 
@@ -551,7 +568,7 @@
  <h3>4.3 Perceptual Grounding and Perceptual Freedom</h3>
  <p>The task itself also shapes the division of labor. Even with the same tools, different kinds of content can have very different requirements for realism, control and acceptable error.</p>
  <p>Viewers have a wealth of shared experience with real people, familiar products and everyday physical phenomena, so even small discrepancies stand out. Science fiction, imaginary architecture and invented worlds leave more room for creativity because there’s no single real-world example to check every detail against. Consistency still matters. Much of the realism of a fictional world comes from how faithfully it follows its own rules.</p>
- <p>It helps to distinguish two creative settings. Under <strong>Perceptual Grounding</strong>, experience and verifiable references tightly constrain the result. Under <strong>Perceptual Freedom</strong>, many versions of a scene can work, and creators care more about worldbuilding, style and internal consistency. The former tends to demand precise control, real references and convincing detail. The latter gives procedural construction and generative priors more room. The degree of realism a task requires should help determine how we divide the work between code-to-video and diffusion.</p>
+ <p><strong>Perceptual Grounding</strong> describes how tightly real-world references constrain an image. <strong>Perceptual Freedom</strong> describes the latitude available to the creator. Both can coexist in a single shot. In a science-fiction ad, the bottle and logo may have to match the real product exactly, while the city behind them can be entirely imaginary. How we divide the work between code-to-video and diffusion depends on which details have to match a reference and which leave room for invention.</p>
 
  <h3>4.4 Comparing the cost of the whole task</h3>
  <p>We should compare code generation and diffusion under the same requirements for quality and control.</p>
@@ -577,12 +594,14 @@
  <p>We could keep writing. What color are the streetlights? What is the person wearing? Where does the camera follow from? How far should we take the description?</p>
  <p>Language can capture visual detail. The trouble is that naming, encoding and transmitting every detail of a continuous signal individually is usually expensive. Information left out of the prompt still has to come from somewhere. Model parameters, external assets or a simulation must supply it.</p>
  <p>A stronger LLM can specify intent more precisely. The need for visual knowledge remains. An autoregressive system with a visual tokenizer and a dedicated generation process still relies on those capabilities, now integrated into a larger system.</p>
- <p>An important distinction lies here. An unconditional generator tries to cover the entire visual distribution on its own. A strongly conditioned generator only has to resolve the uncertainty that remains once the constraints are in place. Consider a video of someone picking up a glass. An unconditional model has to decide who the person is, where the glass sits, how the hand moves, when it makes contact, and what the lighting, materials and background look like. If an upstream model has already specified the person’s identity, the position of the glass, the sequence of actions and the key moments of contact, the generator can keep those facts fixed across samples.</p>
- <p>In information theory, conditioning cannot increase uncertainty on average.</p>
+ <p>Consider that rainy street again. The prompt leaves the person’s route and the camera’s path open. Give the generator both trajectories and it can devote more of its computation to details such as rain hitting fabric or footsteps breaking up a reflection.</p>
+ <p>Let <math><mi>X</mi></math> denote a discrete encoding of the target video and <math><mi>C</mi></math> a condition such as a camera path. Assuming finite entropies, conditioning cannot increase uncertainty on average.</p>
  <div class="eq" id="en-entropy"><math displaystyle="true"><mi>H</mi><mo>(</mo><mi>X</mi><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><mi>C</mi><mo>)</mo><mo>≤</mo><mi>H</mi><mo>(</mo><mi>X</mi><mo>)</mo><mo>.</mo></math></div>
- <p>The conditions can include text, images, geometry, motion trajectories, scene state or other structured control signals. Conditional entropy alone tells us little about the practical difficulty of training. Conditions may be inaccurate or contradictory, and the model still has to learn to use them correctly. The inequality captures the benefit of strong conditioning. It takes decisions that have already been made out of the generator’s hands.</p>
+ <p>Given a prompt <math><mi>P</mi></math>, the source of the trajectory matters. If we’re reconstructing an existing video, a camera path estimated from the footage can supply evidence the text leaves out. If the path is entirely determined by the prompt, so that <math><mi>C</mi><mo>=</mo><mi>f</mi><mo>(</mo><mi>P</mi><mo>)</mo></math>, then <math><mi>I</mi><mo>(</mo><mi>X</mi><mo>;</mo><mi>C</mi><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><mi>P</mi><mo>)</mo><mo>=</mo><mn>0</mn></math>. Expanding one sentence into ten thousand lines of code tells us nothing more about the original camera position.</p>
+ <p><strong>A condition can save computation even when it adds no new evidence.</strong> An LLM may have done considerable spatial reasoning to turn “move behind the character” into a path that avoids obstacles. Passing that path to the generator can spare it the work of inferring the route from text on every attempt.</p>
+ <p>In a new production there’s a further benefit. There’s no original camera position to recover. The agent can choose a path and save it so the camera follows the same route when the user changes the clothing or lighting.</p>
  <p><strong>Diffusion need not rediscover the entire world. Once the understanding model sets the conditions, diffusion can concentrate on giving the remaining possibilities convincing visual form.</strong></p>
- <p>This is where diffusion earns its place. Given a set of conditions, it can learn and express the visual variation that an abstract description leaves open. That function deserves sustained research. Future architectures may fulfill it in ways that go beyond today’s diffusion models.</p>
+ <p>Lower conditional entropy alone does not guarantee easier training or faster sampling. The generator still has to learn which conditions to follow exactly and which to treat as guidance.</p>
 
  <h3>5.2 Explicit spatial and temporal constraints across shots</h3>
  <p>If the camera must follow a particular curve, it makes sense to pass in the trajectory directly. Translating it into a long verbal description adds an unnecessary step.</p>
@@ -594,7 +613,7 @@
 
  <h3>5.3 Learning reliable control through interventions</h3>
  <p>A representation can support excellent reconstruction and still be hard to control.</p>
- <p>Suppose every photograph of a lighthouse shows it lit from the left. The right side of the tower might look darker because it is in shadow, or because the paint there is darker. Both explanations fit the photographs. Move the light to the right and the difference becomes clear. The shadow should move. The color of the paint should stay the same.</p>
+ <p>Suppose every photograph of a lighthouse shows it lit from the left. The right side of the tower might look darker because it is in shadow, or because the paint there is darker. Both explanations fit the photographs. Move the light to the right and the difference becomes clear. The shadow should move and the brightness of the wall should change, while the reflectance of the paint stays fixed.</p>
  <p>The original photographs ask the model to explain what it has already seen. The new lighting asks it to predict the consequences of a change. That is the gap between reconstruction and controllable generation.</p>
  <p>The same holds for diffusion. Reducing denoising error alone need not teach a model to separate materials from lighting. To give the model independent control over lighting, we should train it on sets of interventions in which the camera and materials stay fixed and only the light source changes. It must learn which pixels should change in response and which aspects of the scene should remain intact.</p>
  <p>Collecting more finished footage is only part of the work. We also need to construct <strong>groups of examples that explain a change</strong>. They show the model what should change along with one variable and what must stay fixed.</p>
@@ -626,10 +645,10 @@
  <h2 class="part" id="en-part-2" data-sec="II"><span class="section-label" lang="en">Part II · The Transition</span>How Do Understanding and Generation Co-evolve?</h2>
  <p>Part I explored how to divide the work. The LLM handles understanding and planning, graphics and code provide explicit control, and diffusion models the complex visual distributions we struggle to describe in detail. Does that collaboration end with tool calls at inference time? Or can understanding and generation also shape each other during training?</p>
 
- <h2 id="en7">7. Diffusion as a Realizer, Not a World Model</h2>
- <p>Diffusion can serve as the realizer for an LLM or a world model, turning abstract intent and structured state into concrete perceptual outcomes. That role does not require diffusion to become a separate world model in its own right.</p>
- <p>Consider what we ask of a generative model when it must learn from pixels alone. It has to infer entity identities, relationships, physical states and long-term causal patterns alongside every detail of lighting, materials, texture and motion. A single high-dimensional objective must accommodate very different kinds of information. A shift in light and shadow across most of a frame may leave the world state unchanged. A tiny point of contact can determine what happens next. Fitting the visual distribution alone gives us no guarantee that the model will prioritize the state transitions that matter most for the future.</p>
- <p>A more natural division of labor gives the world model responsibility for understanding and organizing entities, relationships, states and possible changes. Diffusion produces high-fidelity visual observations under those conditions. The world model asks, “What happened, and what might happen next?” Diffusion asks, “Given these states and conditions, what would the world look like?” The two can train together and constrain each other without having to fit all knowledge of the world into the generator.</p>
+ <h2 id="en7">7. Diffusion as a Realizer</h2>
+ <p>Given a scene state and viewing conditions, diffusion can serve as a realizer, giving visual form to an LLM’s intent and a world model’s predictions.</p>
+ <p>Once the fingers touch the handle, will the cup move with the hand? That calls for a prediction about the next state. Suppose the cup has already been lifted. Which part of the handle will the fingers hide from the camera? That question belongs to the realizer.</p>
+ <p>One model could do both jobs. Separating them helps us see what the act of generating an image can contribute to understanding.</p>
  <p>Generation can still improve understanding in return. An output can reveal a gap in a plan, a failure can expose conflicting conditions, and a before-and-after pair can show how an abstract variable affects what we observe. This evidence can improve the world representation.</p>
  <p>Consider a drinking glass. A model can recognize it while ignoring the thickness of its walls, reflections of its surroundings and caustics on the tabletop. To generate the same glass, those details matter again. A slightly thicker wall can change the path of light. Move the light source and both reflections and shadows must change.</p>
  <p>Many understanding tasks allow a model to ignore changes in appearance. Generation holds it accountable for some of those changes. When that demand shapes a shared representation, labels such as “glass,” “transparent” and “lighting” become tied to specific, observable relationships.</p>
@@ -647,12 +666,12 @@
  <p>So far, we have considered how to divide the work at inference time. The understanding model identifies the goal, organizes conditions and evaluates the result. The generative model turns those conditions into concrete visual observations. If a single tool call is the only link between them, the two models still improve largely in isolation. A more promising direction is to connect understanding and generation through a continuous feedback loop.</p>
  <p>The loop can begin with a simple sequence. The model examines the input and identifies objects, relationships, actions and the state of the scene. It translates the task into conditions and calls the generator to produce a visual result. The understanding model then inspects that result. Which requirements did it meet? Which states drifted from the plan? What should change next? Generation gives the understanding model a way to test its own judgments.</p>
  <p>The output itself supplies additional feedback. A set of structural conditions may sound complete in words. Generating the scene can expose conflicts between conditions, gaps in the representation or visual regularities the model has yet to learn. For instance, a model may recognize a glass and describe its position yet fail to predict how refraction and reflection will change when the light moves. Generation reveals the distance between abstract understanding and concrete visual consequences. Evaluation turns that gap into a signal the model can act on.</p>
- <p id="en-loop-ceiling" style="scroll-margin-top: calc(var(--nav-h) + 20px)"><strong>I think adding diffusion can raise the ceiling on what an agent can achieve through repeated edits in Blender.</strong> An agent might see that a coat looks stiff and still struggle to get it to drape naturally after many attempts with the available material and cloth settings. Given the same pose and camera angle, a diffusion model can draw on its learned visual priors to show the agent a more natural version to work toward.</p>
+ <p id="en-loop-ceiling" style="scroll-margin-top: calc(var(--nav-h) + 20px)"><strong>Adding diffusion can raise the ceiling on what an agent can achieve through repeated edits in Blender.</strong> An agent might see that a coat looks stiff and still struggle to get it to drape naturally after many attempts with the available material and cloth settings. Given the same pose and camera angle, a diffusion model can draw on its learned visual priors to show the agent a more natural version to work toward.</p>
  <p>In <a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#guided-rounds" target="_blank" rel="noopener">another experiment with Last Train</a>, the NVIDIA Sana team used Fable 5.2’s first cut to guide MiniMax H3 as it regenerated each shot. Fable then used the resulting footage to revise the original scene, improving the clothing, materials and lighting while keeping the framing and narrative intact.[6]</p>
  <figure class="post-film" id="en-last-train" style="scroll-margin-top: calc(var(--nav-h) + 20px)">
   <figcaption class="note"><a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#guided-rounds" target="_blank" rel="noopener"><em>Last Train</em></a> · Fable 5.2, round 2 · NVIDIA Sana [6]<br>Only the version on the right used H3’s footage as a reference.</figcaption>
  </figure>
- <p>Both cuts were second drafts by Fable. Only one used H3’s footage as a reference. With the same number of revisions, diffusion broadened the range of fixes the agent could try. If we distill verified improvements back into the generator, a result that takes repeated edits today might appear in the first draft next time.</p>
+ <p>Both cuts were second drafts by Fable. Only one used H3’s footage as a reference. Diffusion gave the agent another way to revise the scene. Equal revision counts still leave the cost of H3 unaccounted for. A fair test would let the other group spend the same budget on additional Blender previews and compare the final results. If we distill verified improvements back into the generator, a result that takes repeated edits today might appear in the first draft next time.</p>
  <p>There is no guarantee that generation will improve every aspect of understanding. Learning from this loop requires reliable evaluation, feedback that pinpoints a particular condition or flaw in the representation, and a way to carry that information into subsequent training. <strong>Understanding proposes a structured hypothesis. Generation makes its consequences observable. Evaluation and feedback tell the model what it has yet to understand.</strong></p>
 
  <h2 id="en9">9. From Feedback to Learning — How the Loop Improves the Model</h2>
@@ -669,21 +688,22 @@
  <p>Two questions are worth separating here. Can a video model do everything a world model needs to do on its own? And are visual models still essential to building a world model? There are grounds for skepticism about the first. The answer to the second is a clear yes.</p>
 
  <h2 id="en10">10. A Visual Model Is Not the Whole World Model</h2>
- <p>Asking a video generator to serve as an entire world model may be both difficult and unnecessary.</p>
- <p>A video model works directly with sequences of high-dimensional, continuous, highly correlated observations. It has to handle object identity, spatial relationships, motion, contact, occlusion, lighting, materials, and texture all at once. Some of this information matters far more than the rest for prediction. As Section 7 suggests, a moment of contact visible in just a few pixels might determine whether an object moves. Scaling up a video model or improving the quality of the next frame or clip offers no guarantee that the model will give priority to learning the states and dynamics that determine the future.</p>
+ <p>Can diffusion learn how a world evolves? In some environments, we already have a clear yes. DIAMOND used a diffusion model to simulate how Atari games evolve in response to actions and trained an agent inside that model.[8]</p>
+ <p>In open-ended environments, predicting what comes next on screen is unlikely to equip today’s video diffusion models for every task a general world model must handle.</p>
+ <p>A video model works directly with sequences of high-dimensional, continuous, highly correlated observations. It has to handle object identity, spatial relationships, motion, contact, occlusion, lighting, materials, and texture all at once. Some of this information matters far more than the rest for prediction. Contact between a finger and a cup handle may occupy only a few pixels yet determine whether the cup moves. Scaling up a video model or improving the quality of the next frame or clip offers no guarantee that the model will give priority to learning the states and dynamics that determine the future.</p>
  <p>More fundamentally, a world model need not pack every capability into a single generative network. Understanding objects and tasks, organizing state, predicting the consequences of actions, solving well-defined physics problems, and producing complex visual observations are very different kinds of work. A video model asked to do all of them could spend much of its compute fitting the details of observations with little assurance that it has learned the state transitions the task actually requires.</p>
  <p>A video model need not sit at the center of an intelligent system. Within a world model, it can turn state into visual observations. An LLM, a VLM, or other specialized modules can interpret state, plan, and evaluate outcomes. A simulator can handle physical processes we know how to compute explicitly. This division of labor leaves ample room for visual models to contribute over the long term. It also frees us from the assumption that a system must learn everything it knows about the world from pixel prediction alone.</p>
- <p><strong>A visual model can be essential to building a world model without being one in its own right.</strong></p>
+ <p><strong>A general world model needs to learn from continuous visual signals which subtle changes shape what happens next.</strong></p>
 
  <h2 id="en11">11. World State — What Must the System Keep Track Of?</h2>
  <p>Once we let go of the idea that a video model must hold all our knowledge of the world, a more useful research question emerges. What must the system retain to understand the world as it is, predict what comes next, and intervene?</p>
- <p>Video records observations of the world. The world state is the system’s ongoing estimate of how things stand, based on its observations and past actions. A single frame might show a cup on a table. To follow a sequence of actions, the system also needs to know whether it is seeing the same cup across frames, whether the hand has touched it, whether the cup has left the table, and whether the person has let go. No single frame tells the whole story. The system has to connect and update these facts over time.</p>
- <p>The world state should therefore be <strong>the smallest persistent representation sufficient for prediction and action</strong>. A complete copy of the current frame would include much that we can leave out. The system needs to track entity identities, spatial relationships, critical points of contact, motion, and any variables that will affect how the scene evolves. It can recreate individual reflections and textures when it needs a visual observation, using the state, viewpoint, lighting, and materials.</p>
+ <p>Video records observations of the world. The underlying world state may be only partially observable. The system continually updates its estimate of that state using observations and past actions. A single frame might show a cup on a table. To follow a sequence of actions, the system also needs to know whether it is seeing the same cup across frames, whether the hand has touched it, whether the cup has left the table, and whether the person has let go. No single frame tells the whole story. The system has to connect and update these facts over time.</p>
+ <p><strong>For a given task and time horizon, the state representation should be as compact as possible while retaining enough information for prediction and action.</strong> The system needs to track entity identities, spatial relationships, critical points of contact, motion, and any variables that will affect how the scene evolves. It can recreate individual reflections and textures when it needs a visual observation, using the state, viewpoint, lighting, and materials.</p>
  <p>Imagine someone setting a cup on a table and walking away. To predict what happens next, we need to know whether the cup is stable, whether it has shifted, and whether the person has let go. The exact position of a highlight on the cup rarely matters for its next state. By contrast, whether a fingertip actually touches a switch may determine whether a light comes on a second later. We cannot afford to compress that detail away just because it occupies so few pixels.</p>
- <p>This also explains how world state differs from memory in the usual sense. Memory can record what happened in the past. The central job of world state is to keep track of facts that still hold and will shape what comes next. With each new observation and action, the system needs to update that state so it can answer three questions. Where do things stand now? What has changed? What would happen if we took a different action?</p>
- <p>In an interactive setting, predictions must be conditioned on actions. Alongside “What is most likely to happen next?” the system must be able to ask “How would the future change if we acted differently?” We can write this as</p>
- <div class="eq" id="en-state"><math displaystyle="true"><mi>p</mi><mo>(</mo><msub><mi>S</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn><mo lspace="0.08em" rspace="0.08em">:</mo><mi>t</mi><mo>+</mo><mi>H</mi></mrow></msub><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub><mo>,</mo><msub><mi>A</mi><mrow><mi>t</mi><mo lspace="0.08em" rspace="0.08em">:</mo><mi>t</mi><mo>+</mo><mi>H</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>)</mo><mo>,</mo></math></div>
- <p>where <math displaystyle="true"><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub></math> is the current world state and <math displaystyle="true"><msub><mi>A</mi><mrow><mi>t</mi><mo lspace="0.08em" rspace="0.08em">:</mo><mi>t</mi><mo>+</mo><mi>H</mi><mo>−</mo><mn>1</mn></mrow></msub></math> is a candidate sequence of actions. The system must compare the consequences of different actions and choose one that serves the task. Ordinary video continuation primarily extends a sequence of observations. Action-conditioned prediction requires the model to capture how an intervention changes future states.</p>
+ <p>This also explains how maintaining a state estimate differs from keeping a record of the past. Memory can record what happened in the past. The central job of world state is to keep track of facts that still hold and will shape what comes next. With each new observation and action, the system needs to update that state so it can answer three questions. Where do things stand now? What has changed? What would happen if we took a different action?</p>
+ <p>In an interactive setting, predictions must be conditioned on actions. Alongside “What is most likely to happen next?” the system must be able to ask “How would the future change if we acted differently?” When the current state is known and we set the actions, we can write the prediction as</p>
+ <div class="eq" id="en-state"><math displaystyle="true"><mi>p</mi><mo>(</mo><msub><mi>S</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn><mo lspace="0.08em" rspace="0.08em">:</mo><mi>t</mi><mo>+</mo><mi>H</mi></mrow></msub><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub><mo>,</mo><mi>do</mi><mo>(</mo><msub><mi>A</mi><mrow><mi>t</mi><mo lspace="0.08em" rspace="0.08em">:</mo><mi>t</mi><mo>+</mo><mi>H</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>a</mi><mo>)</mo><mo>)</mo><mo>,</mo></math></div>
+ <p>where <math displaystyle="true"><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub></math> is the current world state and <math displaystyle="true"><msub><mi>A</mi><mrow><mi>t</mi><mo lspace="0.08em" rspace="0.08em">:</mo><mi>t</mi><mo>+</mo><mi>H</mi><mo>−</mo><mn>1</mn></mrow></msub></math> is the sequence of actions. The <math><mi>do</mi></math> operator means we set those actions to the plan <math><mi>a</mi></math>. The system must compare the consequences of different actions and choose one that serves the task. Ordinary video continuation primarily extends a sequence of observations. Action-conditioned prediction requires the model to capture how an intervention changes future states. Correlations in observational data alone may not be enough to do that.</p>
  <p><strong>A good world state preserves the information that matters most for the future, even if other representations compress past frames better.</strong></p>
 
  <h2 id="en12">12. World Representation — Can It Support Reasoning and Intervention?</h2>
@@ -699,7 +719,7 @@
   <li><strong>Renderable.</strong> Can it produce a visual observation that a person or another model can inspect?</li>
  </ul>
  <p>This does not require full disentanglement. A change of clothing should alter how the fabric deforms while leaving the person’s identity intact. Moving a light source should change reflections and shadows while preserving geometry. A good representation allows meaningful independent control and retains the conditional dependencies of the world.</p>
- <p>When latents are part of the representation, the tokenizer helps determine what information reaches downstream models. DA-VAE experiments show that, at a fixed token budget, reconstruction PSNR can fall even as generation FID improves.[8] The fidelity of a reconstructed frame tells us only part of what we need to know. We also need to ask whether the representation preserves changes in state, supports prediction and control, and lets a generator produce observations efficiently. Predictive approaches to representation learning such as JEPA offer another possibility. A model can learn representations by predicting the features of masked video regions without reconstructing every input pixel.[9]</p>
+ <p>When latents are part of the representation, the tokenizer helps determine what information reaches downstream models. In the DA-VAE ablation, increasing the weight of the Detail Alignment loss steadily lowered reconstruction PSNR while improving generation FID.[9] The fidelity of a reconstructed frame tells us only part of what we need to know. We also need to ask whether the representation preserves changes in state, supports prediction and control, and lets a generator produce observations efficiently. Predictive approaches to representation learning such as JEPA offer another possibility. A model can learn representations by predicting the features of masked video regions without reconstructing every input pixel.[10]</p>
  <p>These are all candidate implementations. Whether we use code, image frames, latents, or a combination, the crucial test is whether different modules can use the same interface to read and update the world state and intervene in how it evolves.</p>
 
  <h2 id="en13">13. Toward a General Video Simulator — Working from a Shared State</h2>
@@ -712,13 +732,20 @@
  <tbody>
   <tr><td><strong>LLM / VLM</strong></td><td>Interpret user intent, recognize scenes, organize tasks, plan actions, and evaluate results</td></tr>
   <tr><td><strong>World Representation</strong></td><td>Track the entities, relationships, geometry, and dynamics that matter for the future using code, image frames, latents, or a combination</td></tr>
+  <tr><td><strong>Dynamics Model / State Transition</strong></td><td>Predict the distribution of the next state given the current state and a candidate action</td></tr>
   <tr><td><strong>Graphics / Simulation</strong></td><td>Handle well-defined, computable geometric and physical processes that require precise constraints</td></tr>
   <tr><td><strong>Generative Model</strong></td><td>Realize high-dimensional visual distributions that are hard to specify explicitly, including appearance, materials, deformation, and complex dynamics</td></tr>
   <tr><td><strong>Feedback / Evaluation</strong></td><td>Check predictions and generated outputs against state, action, and task constraints, then turn discrepancies into signals for correction</td></tr>
  </tbody>
  </table>
- <p>These roles leave the boundaries between models open. Code and graphics can handle some tasks directly. Others need a generative model to fill in complex visual details. Still others call for making and comparing predictions in state space before decoding just a few candidates into video. Modules can share parameters or run independently, provided they can reliably pass state and control signals to one another.</p>
- <p>Consider a robot about to pick up a cup from a table. An LLM or VLM interprets the task and identifies the cup, the hand, and the tabletop. The world representation records the cup’s position, the state of the robot’s hand, and key points of contact. A planner proposes candidate actions. A simulator or state prediction model estimates the consequences of each. When a preview or a visual record of the result is needed, a generative model turns the predicted states into images. After the robot acts, new observations update the state for the next round of prediction and action.</p>
+ <p>Let <math><msub><mi>X</mi><mrow><mi>t</mi></mrow></msub></math> denote the visual observation, <math><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub></math> the state and <math><msub><mi>A</mi><mrow><mi>t</mi></mrow></msub></math> the action. Assume the current state captures the history needed to predict the next step and the viewing conditions are given. Three learning problems then emerge.</p>
+ <ul>
+  <li><strong>Perception</strong> <math><mi>p</mi><mo>(</mo><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><msub><mi>X</mi><mrow><mo>≤</mo><mi>t</mi></mrow></msub><mo>,</mo><msub><mi>A</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo>)</mo></math>. Estimate the current state from observations and past actions.</li>
+  <li><strong>Dynamics</strong> <math><mi>p</mi><mo>(</mo><msub><mi>S</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub><mo>,</mo><msub><mi>A</mi><mrow><mi>t</mi></mrow></msub><mo>)</mo></math>. Predict how the state might evolve under a given action.</li>
+  <li><strong>Realization</strong> <math><mi>p</mi><mo>(</mo><msub><mi>X</mi><mrow><mi>t</mi></mrow></msub><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><msub><mi>S</mi><mrow><mi>t</mi></mrow></msub><mo>)</mo></math>. Render a visual observation of the given state.</li>
+ </ul>
+ <p>Separate modules can handle these three tasks, or one model can share parameters across them. A system could compare the consequences of different actions in state space and decode only a few candidates into video.</p>
+ <p>Consider a robot about to pick up a cup from a table. An LLM or VLM interprets the task and identifies the cup, the hand, and the tabletop. The world representation records the cup’s position, the state of the robot’s hand, and key points of contact. A planner proposes candidate actions. The dynamics model can use a physics simulator to predict how the cup will move under each grasp. When a preview or a visual record of the result is needed, a generative model turns the predicted states into images. After the robot acts, new observations update the state for the next round of prediction and action.</p>
  <p>This design also explains why a video model can have lasting value even if other components do most of the reasoning. Guided by the world state, it can realize visual distributions that code and explicit rules struggle to describe in full. Even without learning every law of the world on its own, it can become indispensable as the simulator’s visual realizer.</p>
  <p>Smooth video alone tells us little about how close a system is to a general video simulator. Can it track the same entity through an occlusion? Do actions have the appropriate consequences? Does the future change as expected when we alter a key condition? Can the system generalize to unfamiliar combinations of objects and actions? Does its state remain stable over long runs?</p>
  <p><strong>Visual Plausibility is not World Consistency.</strong> Realism matters. We also need persistent state, control over actions, and the right causal relationships.</p>
@@ -730,21 +757,26 @@
  <p>If we decide to continue, one way to choose the next step is to compare the expected information gain per unit of cost.</p>
  <div class="eq" id="en-compute"><math displaystyle="true"><msup><mi>a</mi><mo>∗</mo></msup><mo>=</mo><munder><mrow><mi>arg</mi><mspace width="0.18em"/><mi>max</mi></mrow><mi>a</mi></munder><mspace width="0.24em"/><mfrac><mrow><mi>𝔼</mi><mo>[</mo><mtext lang="en">Information Gain</mtext><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><mi>a</mi><mo>]</mo></mrow><mrow><mi>Cost</mi><mo>(</mo><mi>a</mi><mo>)</mo></mrow></mfrac><mo>.</mo></math></div>
  <p>Here an action <math displaystyle="true"><mi>a</mi></math> could be a rendering pass, one generation run, a visual inspection, a state prediction, or a run of an external simulator. The agent need not calculate the exact information gain at every step. The point is to spend compute first where it is most likely to change a decision and reduce the uncertainty that matters.</p>
- <p>Song et al.[10] give a concrete example in multi-fidelity Bayesian optimization. They use a Gaussian process to estimate how much a low-fidelity evaluation would reduce uncertainty about the high-fidelity objective, then divide that gain by its cost. When a high-fidelity evaluation offers a better return, they stop exploring at lower fidelity.</p>
+ <p>Song et al.[11] give a concrete example in multi-fidelity Bayesian optimization. They use a Gaussian process to estimate how much a low-fidelity evaluation would reduce uncertainty about the high-fidelity objective, then divide that gain by its cost. When a high-fidelity evaluation offers a better return, they stop exploring at lower fidelity.</p>
  <p class="worked"><strong>Consider the choice of camera angle.</strong> Suppose we need a clear view of the instant a hand grips a cup handle. Pair low-resolution previews with final renders from the same angle and label whether the point of contact is visible in each. From those pairs we can estimate how much uncertainty about visibility in the final shot remains after seeing the preview.</p>
- <p class="worked-end">Suppose the final render takes ten seconds and a one-second preview resolves half the uncertainty. Taking the final render as ground truth, the preview delivers five times as much information per second. It makes sense to start there. But if the gap between finger and handle is too small to resolve in a preview, a high-resolution crop of the contact frame would be a better use of compute.</p>
+ <p class="worked-end">Suppose the final render takes ten seconds and a one-second preview resolves half the uncertainty. Taking the final render as ground truth, the preview delivers five times as much information per second. But if we have to render the full shot either way and cannot reuse the preview computation, the preview adds a second to the wait. When the gap between finger and handle is too small to resolve in a preview, a high-resolution crop of the contact frame would be a better use of compute.</p>
  <p>This brings the preceding sections together. The world representation determines what information the system can use. The modules offer different ways to compute with it. The value of computation guides which capability to use now and how much to spend. A static background might need only inexpensive compression. Critical contact may demand more precise state inference. A generative model can handle complex appearances. The kinds of errors and uncertainty the task presents should guide the allocation of compute, leaving the system free to vary the order in which it calls its models.</p>
  <p><strong>Intelligence lies as much in knowing what is worth computing next as in making better predictions.</strong></p>
 
  <h2 id="en-conclusion" data-sec="C">Conclusion · Beyond Generation, Toward World Simulation</h2>
  <p><strong>Maybe Astra is all you need. But what does Astra need?</strong></p>
- <p>In the near term, video models may be losing their place at the center of intelligent systems. As LLM agents get better at understanding, planning, using tools, and evaluating results, video models no longer need to shoulder all the responsibilities of a world model. Their value may actually grow. A general-purpose model that can interpret user intent more accurately, organize tasks, and control generation makes it easier to build products around video models. A video model that once had to make sense of the world on its own can become a reliable part of the visual generation infrastructure people use in their everyday work.</p>
+ <p>In the near term, video models may no longer need to compete for a place at the center of intelligent systems. As LLM agents get better at interpreting intent and planning, they can offer finer control over generation. That makes video models easier to use in creative work. A generator that reliably carries out a plan and supports repeated edits is valuable in its own right.</p>
  <p>In the medium term, understanding and generation must learn together. Better understanding supplies better conditions and evaluations. Generation reveals gaps in the representation. Real-world observations keep both calibrated. Feedback from products will also provide new training signals. Through real creative tasks, models can gradually acquire the kind of visual know-how that is so hard to put into words.</p>
  <p>In the long run, turning models into products is only one stage in the development of visual intelligence. Much of what we know about the visual world still resists a complete description in language or explicit rules. We have much to learn about space, motion, physical interaction, continuous changes in state, and the tacit knowledge people accumulate over a lifetime. A model can generate realistic video without understanding the world it depicts. It can predict the next frame without grasping the causal relationship between actions and future states.</p>
- <p><strong>In the near term, video models need to become better tools. In the long run, we still need to explore how visual models can become better world models.</strong></p>
+ <p><strong>In the near term, video models need to become better tools. In the long run, learning from continuous visual observations how the world changes in response to actions remains crucial to building a general world model.</strong></p>
  <p>Diffusion earns its place by learning complex visual distributions from data and turning abstract conditions into perceptible results. Its value can endure even as its role in the system changes. A world model need not generate every visual detail itself, and a realizer need not understand every law of the world on its own. What matters is whether a sufficiently rich representation and a reliable control interface allow the two to work together.</p>
  <p>The next step for visual intelligence is to let each kind of computation do the work it does best, where it most justifies its cost. No single model has to do everything.</p>
  <p><strong>The ultimate goal goes beyond generating more pixels. We want to learn more about the world with less compute and reliably translate that knowledge into what we generate.</strong></p>
+ <p id="en-rain" style="scroll-margin-top: calc(var(--nav-h) + 20px)">To see what it takes for a shot to hold up through an edit, return to the rain-streaked window in <em>Vesper House</em>. Imagine the director watches the first cut and has just one note.</p>
+ <blockquote>Take the camera through the glass half a second later. I want to see those two raindrops merge first.</blockquote>
+ <p>On the first take, the generator was free to decide which drops would meet. The instant the director says “those two,” everything changes. The next take has to find them again, keep them on their original paths and bring the camera through half a second later. The reflections in the window, the shift in focus and the tiny patch of sky seen through the drops all have to be worked out again from the new camera position.</p>
+ <p>A detail that appeared by chance in the first take has become a fact the next take must preserve.</p>
+ <p><strong>The first time, give me rain. The second time, I want those same two drops.</strong></p>
 </section>
 </div>
 
@@ -759,6 +791,7 @@
   <li>Kajiya. “The Rendering Equation.” SIGGRAPH 1986. <a href="https://www.cs.princeton.edu/courses/archive/fall03/cs526/papers/kajiya86.pdf" target="_blank" rel="noopener"><span class="i18n-zh" lang="zh-CN">原文</span><span class="i18n-en" lang="en">Original</span></a></li>
   <li>Qihang Cao, Haozhe Liu, et al. “Can LLMs Replace Video Diffusion Models?” NVIDIA Sana team. <a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/" target="_blank" rel="noopener"><span class="i18n-zh" lang="zh-CN">原文</span><span class="i18n-en" lang="en">Original</span></a> · <a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#script-to-film" target="_blank" rel="noopener">Last Train</a></li>
   <li>Liu et al. “Flow-GRPO: Training Flow Matching Models via Online RL.” 2025. <a href="https://arxiv.org/abs/2505.05470" target="_blank" rel="noopener"><span class="i18n-zh" lang="zh-CN">论文</span><span class="i18n-en" lang="en">Paper</span></a></li>
+  <li>Eloi Alonso et al. “Diffusion for World Modeling: Visual Details Matter in Atari.” NeurIPS 2024. <a href="https://arxiv.org/abs/2405.12399" target="_blank" rel="noopener"><span class="i18n-zh" lang="zh-CN">论文</span><span class="i18n-en" lang="en">Paper</span></a></li>
   <li>Cai, You, Zhang, Xue. “DA-VAE: Plug-in Latent Compression for Diffusion via Detail Alignment.” CVPR 2026. <a href="https://arxiv.org/abs/2603.22125" target="_blank" rel="noopener"><span class="i18n-zh" lang="zh-CN">论文</span><span class="i18n-en" lang="en">Paper</span></a> · <a href="https://caixin98.github.io/davae/" target="_blank" rel="noopener">Project Page</a> · <a href="https://arxiv.org/html/2603.22125v1#S4.T4" target="_blank" rel="noopener">Table 4</a></li>
   <li>Bardes et al. “V-JEPA: Revisiting Feature Prediction for Learning Visual Representations from Video.” 2024. <a href="https://arxiv.org/abs/2404.08471" target="_blank" rel="noopener"><span class="i18n-zh" lang="zh-CN">论文</span><span class="i18n-en" lang="en">Paper</span></a></li>
   <li>Jialin Song, Yuxin Chen, Yisong Yue. “A General Framework for Multi-fidelity Bayesian Optimization with Gaussian Processes.” AISTATS 2019. <a href="https://proceedings.mlr.press/v89/song19b.html" target="_blank" rel="noopener"><span class="i18n-zh" lang="zh-CN">论文</span><span class="i18n-en" lang="en">Paper</span></a> · <a href="https://proceedings.mlr.press/v89/song19b/song19b.pdf#page=5" target="_blank" rel="noopener">Algorithm 2</a></li>
