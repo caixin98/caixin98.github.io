@@ -527,8 +527,6 @@ Diffusion 的价值不在于永远占据生成系统的中心，而在于它提�
 
 ## References
 
-正文只保留支撑关键事实、实验结果和技术背景的来源。其他相关工作不再逐篇介绍。
-
 **[1]** OpenAI. “Introducing GPT-6.3 Astra.” 2026年12月. 关于视频理解、场景推理与代码执行能力的介绍。 [原文](https://openai.com/index/introducing-gpt-6-3-astra/)
 
 **[2]** Thomas Ricouard. “Vesper House.” OpenAI Showcase. 关于通过 Blender 构建场景、渲染预览并迭代修改的案例。 [原文](https://developers.openai.com/showcase/vesper-house)
