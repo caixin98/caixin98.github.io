@@ -65,7 +65,7 @@
   function numberBlocks(list) {
     var sec = 0, n = 0;
     list.forEach(function (el) {
-      if (el.tagName === 'H2') { var ds = el.getAttribute('data-sec'); sec = ds !== null ? parseInt(ds, 10) : sec + 1; n = 0; return; }
+      if (el.tagName === 'H2') { sec = el.getAttribute('data-sec') || Number(sec) + 1; n = 0; return; }
       if (el.tagName === 'H3' || el.tagName === 'HR' || el.classList.contains('toc') || el.classList.contains('section-label')) return;
       n += 1;
       el.setAttribute('data-ref', sec + '-' + n);
@@ -127,37 +127,114 @@
   };
   var readEl = document.getElementById('read-time');
 
-  /* ---- Contents rail ---- */
+  /* The index and the sticky navigation use the same chapter links. */
   var rail = document.getElementById('rail');
-  var railLinks = [], railHeads = [];
+  var toggle = document.getElementById('toc-toggle');
+  var railLinks = [], railHeads = [], activeIndex = -1;
+  var outlines = [cn, en].map(function (section) { return section.querySelector('.outline'); });
+  var groups = outlines.map(function (nav) { return nav ? kids(nav).filter(function (el) { return el.tagName === 'DETAILS'; }) : []; });
+
+  // Keep paired columns the same height when expanding the index.
+  function syncIndex() {
+    outlines.forEach(function (nav, i) {
+      if (!nav) return;
+      var all = nav.querySelector('.index-all');
+      if (!all) return;
+      var open = groups[i].every(function (group) { return group.open; });
+      all.hidden = false;
+      all.textContent = i ? (open ? 'Collapse all' : 'Expand all') : (open ? '收起全部' : '展开全部');
+    });
+  }
+  groups[0].forEach(function (_, index) {
+    groups.forEach(function (list, i) {
+      list[index].addEventListener('toggle', function () {
+        groups[1 - i][index].open = this.open;
+        syncIndex();
+      });
+    });
+  });
+  outlines.forEach(function (nav, i) {
+    var all = nav && nav.querySelector('.index-all');
+    if (all) all.addEventListener('click', function () {
+      var expand = groups[i].some(function (item) { return !item.open; });
+      groups.forEach(function (list) { list.forEach(function (item) { item.open = expand; }); });
+      syncIndex();
+    });
+  });
+  syncIndex();
+
+  function closeMenu() {
+    rail.classList.remove('open');
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  }
+  function revealActive() {
+    var active = railLinks[activeIndex];
+    if (!active || !rail.clientHeight) return;
+    var y = active.offsetTop - rail.scrollTop;
+    if (y < 0 || y + active.offsetHeight > rail.clientHeight) {
+      rail.scrollTop = active.offsetTop - rail.clientHeight / 2;
+    }
+  }
+  if (rail && toggle) {
+    toggle.addEventListener('click', function () {
+      var open = rail.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        revealActive();
+        (railLinks[activeIndex] || railLinks[0]).focus({preventScroll: true});
+      }
+    });
+    rail.addEventListener('click', function (event) {
+      if (event.target.closest('a')) closeMenu();
+    });
+    function closeOutside(event) {
+      if (!rail.contains(event.target) && !toggle.contains(event.target)) closeMenu();
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && rail.classList.contains('open')) {
+        closeMenu();
+        toggle.focus();
+      }
+    });
+  }
+
   function buildRail(mode) {
     if (!rail) return;
+    closeMenu();
     rail.textContent = '';
-    railLinks = []; railHeads = [];
-    if (mode === 'both') return;
-    var sec = mode === 'en' ? en : cn;
-    var src = sec.querySelectorAll('.toc a');
-    if (!src.length) return;
-    var title = document.createElement('p');
-    title.className = 'rail-title';
-    title.textContent = mode === 'en' ? 'Contents' : '目录';
-    var ol = document.createElement('ol');
-    Array.prototype.forEach.call(src, function (a, i) {
-      var li = document.createElement('li');
-      var link = document.createElement('a');
-      link.href = a.getAttribute('href');
-      var n = document.createElement('span');
-      n.className = 'n';
-      n.textContent = (i < 9 ? '0' : '') + (i + 1);
-      link.appendChild(n);
-      link.appendChild(document.createTextNode(a.textContent));
-      li.appendChild(link);
-      ol.appendChild(li);
-      railLinks.push(link);
-      railHeads.push(document.getElementById(link.getAttribute('href').slice(1)));
+    railLinks = []; railHeads = []; activeIndex = -1;
+    var english = mode === 'en';
+    var nav = outlines[english ? 1 : 0];
+    if (!nav) return;
+    var title = english ? 'Contents' : '目录索引';
+    rail.setAttribute('aria-label', title);
+    var top = document.createElement('a');
+    top.className = 'rail-title';
+    top.href = '#post-top';
+    top.textContent = title;
+    var up = document.createElement('span');
+    up.textContent = english ? 'Top ↑' : '回到顶部 ↑';
+    top.appendChild(up);
+    rail.appendChild(top);
+    var parts = (english ? en : cn).querySelectorAll('h2.part');
+    var partIndex = 0;
+    kids(nav).forEach(function (item) {
+      if (item.tagName === 'DETAILS') {
+        var part = document.createElement('a');
+        part.className = 'rail-part';
+        part.href = '#' + parts[partIndex++].id;
+        part.textContent = item.querySelector('summary b').textContent;
+        rail.appendChild(part);
+        rail.appendChild(item.querySelector('ol').cloneNode(true));
+      } else if (item.classList.contains('toc-end')) {
+        rail.appendChild(item.cloneNode(true));
+      }
     });
-    rail.appendChild(title);
-    rail.appendChild(ol);
+    railLinks = Array.prototype.slice.call(rail.querySelectorAll('a:not(.rail-title)'));
+    railHeads = railLinks.map(function (a) { return document.getElementById(a.hash.slice(1)); });
+    rail.scrollTop = 0;
   }
 
   /* ---- Language switch ---- */
@@ -184,8 +261,9 @@
     films.forEach(function (film) {
       var figure = mode === 'en' ? film.en : film.zh;
       if (!film.video || film.video.parentNode === figure) return;
-      if (figure.moveBefore) figure.moveBefore(film.video, figure.firstChild);
-      else figure.insertBefore(film.video, figure.firstChild);
+      var before = figure.classList.contains('credit-first') ? null : figure.firstChild;
+      if (figure.moveBefore) figure.moveBefore(film.video, before);
+      else figure.insertBefore(film.video, before);
     });
     Array.prototype.forEach.call(segBtns, function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-set-lang') === mode ? 'true' : 'false');
@@ -279,7 +357,15 @@
     for (var i = 0; i < railHeads.length; i++) {
       if (railHeads[i] && railHeads[i].getBoundingClientRect().top < NAV + 80) active = i;
     }
-    railLinks.forEach(function (l, i) { l.classList.toggle('active', i === active); });
+    if (active !== activeIndex) {
+      activeIndex = active;
+      railLinks.forEach(function (link, i) {
+        link.classList.toggle('active', i === active);
+        if (i === active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+      if (rail && !rail.classList.contains('open')) revealActive();
+    }
   }
   window.addEventListener('scroll', function () {
     if (ticking) return;
