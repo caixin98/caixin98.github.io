@@ -113,7 +113,7 @@
  <p>一滴水撞上液面，边缘向外翻成水冠，随后碎成细小的水珠；丝绸滑过桌沿，褶皱随着受力向下传递；光穿过玻璃，在桌面留下随杯壁形状和光源位置变化的亮纹。描述这些现象并不难。难的是把它们全部变成准确、可执行、计算成本可接受的程序。</p>
  <p><strong>理解一个场景应该是什么样子，不等于已经拥有高效实现它的机制。</strong></p>
  <p>还是拿那滴水来说。拍一段水滴落下的特写，Astra 可以指定水滴落在哪里、什么时候撞上液面、相机怎么走。至于水冠的边缘怎样翻起、水珠怎样散开，往往有许多种合理的结果。Diffusion 可以从大量视频中学习这些变化，在给定条件下生成其中一种。</p>
- <p>LLM 的进步对 Diffusion 有两个方向相反的影响。一些过去交给生成模型的任务，现在写一段程序就能完成。另一些任务，过去即使能生成很好的画面，也因为控制不住关键细节，很难真正用起来。现在，LLM 能把这些要求变成生成器可以直接使用的条件。</p>
+ <p>LLM 的进步对 Diffusion 有两个方向相反的影响。一些过去交给生成模型的任务，现在写一段程序就能完成。另一些任务，过去即使能生成很好的画面，也因为控制不住关键细节，很难得到真正的应用。现在，LLM 能把这些要求变成生成器可以直接使用的条件。</p>
  <p>Diffusion 已经学到了相当丰富的视觉先验。对一个能画好水花的模型来说，能否让水花在指定的那一帧、那个位置溅起，往往决定了这个镜头能不能用。<strong>LLM 给出的条件越准确，生成器执行得越可靠，这些视觉先验就越能派上用场。</strong></p>
  <p>这篇文章沿着三个时间尺度讨论这种分工：</p>
  <ul>
@@ -127,7 +127,7 @@
 
  <h2 id="cn1">1. The Astra Moment：感知开始转化为生成能力</h2>
  <p>真正值得关注的，不是模型能否单独写出一个场景，而是感知、推理和行动开始进入同一个工作循环。</p>
- <p>在典型的文生图或文生视频接口里，生成从一段 Prompt 开始，以一张图片或一段视频结束。模型负责给出结果，用户负责判断结果是否合格。如果画面不对，用户往往要继续修改描述，再把任务交回模型。生成器本身并不真正参与后续的检查与修正。</p>
+ <p>在典型的文生视频接口里，生成从一段 Prompt 开始，以一段视频结束。模型负责给出结果，用户负责判断结果是否合格。如果画面不对，用户往往要继续修改描述，再把任务交回模型。生成器本身并不真正参与后续的检查与修正。</p>
  <p>现在的 Agent 可以采取另一种方式：先观察输入素材，推断场景中的对象、空间关系和运动；再把这些理解转化为程序、场景参数或工具调用；执行之后，它还能重新观察结果，判断哪些地方偏离了目标，并据此修改下一步行动。视觉内容不再只是一次生成的终点，而成为推理过程中可以反复检查和操作的对象。</p>
  <p>这带来一个重要变化：<strong>模型开始把感知能力转化为生成能力。</strong> 它不必在第一次尝试时就给出完美结果。只要能够看见偏差、定位原因，并找到有效的修改接口，就可以通过多轮行动逐步逼近目标。</p>
  <p>这与传统意义上的 Prompt Following 不同。Prompt Following 关注模型是否理解了指令；Agentic Generation 还要关注模型能否把理解落实为可执行的计划，能否检查执行结果，以及能否根据反馈改变行为。前者主要是输入与输出之间的映射，后者则是一个持续运行的闭环。</p>
@@ -472,7 +472,7 @@
  <p>A drop hits the water. The rim of the splash curls outward into a crown, then breaks into tiny droplets. Silk slips over the edge of a table, folds traveling down the fabric as the tension shifts. Light passes through a drinking glass, tracing bright patterns across the table that change with the shape of the glass and the position of the light. These phenomena are easy to describe. The hard part is turning all of them into accurate programs we can afford to run.</p>
  <p><strong>Knowing what a scene should look like doesn’t mean we can produce it efficiently.</strong></p>
  <p>Take that drop of water. For a close-up, Astra could specify where and when it hits the surface and how the camera moves. The rim of the splash could curl up and break into droplets in any number of plausible ways. A diffusion model can learn that variation from video and generate one such outcome under the given conditions.</p>
- <p>Better LLMs pull diffusion in two directions. Some tasks we used to give a generator now take just a few lines of code. In other cases, we could already generate beautiful images but had too little control over the details that mattered to put them to use. LLMs can now turn those requirements into conditions a generator can use directly.</p>
+ <p>Better LLMs pull diffusion in two directions. Some tasks we used to give a generator now take just a few lines of code. For other tasks, generators could already produce beautiful images, but limited control over key details made them hard to use in practice. LLMs can now turn those requirements into conditions a generator can use directly.</p>
  <p>Diffusion models have learned rich visual priors. Even when a model can produce a convincing splash, the shot may be usable only if the splash occurs in the right spot at the right frame. <strong>The more precisely an LLM specifies those conditions and the more reliably a generator follows them, the more useful those priors become.</strong></p>
  <p>This essay follows that division of labor across three time horizons.</p>
  <ul>
@@ -486,7 +486,7 @@
 
  <h2 id="en1">1. The Astra Moment — When Perception Becomes a Generative Ability</h2>
  <p>A model can now build a scene on its own. The more consequential development is that perception, reasoning and action are beginning to work together in a single loop.</p>
- <p>In a typical text-to-image or text-to-video interface, generation starts with a prompt and end with an image or a video. The model produces the result, and the user judges whether it’s good enough. When something looks wrong, the user often revises the description and hands the task back to the model. The generator itself plays little part in inspecting or correcting its work.</p>
+ <p>In a typical text-to-video interface, generation starts with a prompt and ends with a video. The model produces the result, and the user judges whether it’s good enough. When something looks wrong, the user often revises the description and hands the task back to the model. The generator itself plays little part in inspecting or correcting its work.</p>
  <p>An agent can take a different approach. First it examines the source material to identify objects, spatial relationships and motion. It translates that understanding into a program, scene parameters or tool calls. Once it runs them, it can inspect the result, see where it diverges from the goal and adjust its next move. Visual content becomes something the agent can examine and manipulate repeatedly as it reasons, even after the first round of generation.</p>
  <p><strong>The model can now turn perceptual skill into generative skill.</strong> It can afford an imperfect first attempt. As long as it can spot a discrepancy, trace it to its cause and find an effective way to make an edit, it can work toward the goal over several rounds.</p>
  <p>This goes beyond conventional prompt following, where the central question is whether the model understood the instruction. Agentic generation also asks whether the model can turn that understanding into an executable plan, inspect the outcome and act on feedback. What began as a mapping from input to output becomes a continuous feedback loop.</p>
