@@ -70,6 +70,9 @@ Agent 改变了这个过程。它可以先构建场景，再渲染预览；可�
 
 但反馈不一定能变成有效修改。牛顿摆碰撞早了几帧，可以量出时间差，再调整初始状态和物理参数。一张脸已经很像，神态却始终差了一点，就很难判断该改哪个变量。NVIDIA Sana 团队的[逐轮实验](https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#test-time-scaling)也显示，Fable 5.2 能把牛顿摆的碰撞时间误差控制在[一帧以内](https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#physical-dynamics)，而精细的面部特征即使经过多轮修改也很难还原。
 
+- [牛顿摆 · NVIDIA Sana](https://huggingface.co/datasets/Efficient-Large-Model/Sana-assets/resolve/main/Can-LLMs-Replace-Video-Diffusion/media/films/rigid-cradle.mp4) · [实验原文](https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#physical-dynamics)
+- [人脸重建 · NVIDIA Sana](https://huggingface.co/datasets/Efficient-Large-Model/Sana-assets/resolve/main/Can-LLMs-Replace-Video-Diffusion/media/films/rounds-tos-progress.mp4) · [实验原文](https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#round-by-round)
+
 **看见错误只是第一步。模型还必须知道，应该改什么，以及改动会影响什么。**
 
 因此，感知、表示和生成接口不能分开设计。只有当视觉差异能够对应到可操作的变量，反馈才真正有用。
