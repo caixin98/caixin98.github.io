@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400;1,700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../assets/post.css?v=319a5b08cd">
+<link rel="stylesheet" href="../assets/post.css?v=72f24324b0">
 </head>
 <body>
 <div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -810,6 +810,7 @@
    <span id="like-count"></span>
   </button>
  </div>
+ <p id="like-sources" class="note"></p>
  <p id="like-status" role="status"></p>
  <p class="note" id="comment-info"><span class="i18n-zh" lang="zh-CN">无需登录即可点赞或留言。评论公开可见，留空昵称即可匿名发布。</span><span class="i18n-en" lang="en">No sign-in needed to like or comment. Comments are public. Leave your nickname blank to post anonymously.</span></p>
  <form id="comment-form" method="post">
@@ -830,10 +831,12 @@
  <ul id="comment-list"></ul>
  <p id="comments-status" role="status"></p>
  <button id="comments-more" type="button" hidden><span class="i18n-zh" lang="zh-CN">加载更多评论</span><span class="i18n-en" lang="en">Load more comments</span></button>
+ <button id="github-more" type="button" hidden><span class="i18n-zh" lang="zh-CN">加载更多 GitHub 评论</span><span class="i18n-en" lang="en">More GitHub comments</span></button>
+ <p id="github-status" role="status"></p>
  <noscript><p class="note">请启用 JavaScript 或前往 GitHub 评论。 / Enable JavaScript or comment on GitHub.</p></noscript>
  <p class="note comment-github">
   <a href="https://github.com/caixin98/caixin98.github.io/discussions/1" target="_blank" rel="noopener"><span class="i18n-zh" lang="zh-CN">前往 GitHub 评论</span><span class="i18n-en" lang="en">Comment on GitHub</span></a>
-  <span class="i18n-zh" lang="zh-CN">GitHub 上的讨论单独显示，发言需登录。</span><span class="i18n-en" lang="en">Sign in to join the separate discussion on GitHub.</span>
+  <span class="i18n-zh" lang="zh-CN">GitHub 的点赞和评论会同步到这里。在 GitHub 发言需登录。</span><span class="i18n-en" lang="en">GitHub likes and comments appear here. Posting on GitHub requires sign-in.</span>
  </p>
 </section>
 </main>
@@ -843,6 +846,6 @@
  <p>© 2026 Xin Cai · Personal research perspective</p>
 </footer>
 <script src="../assets/post.js?v=9f15b85537"></script>
-<script src="../assets/comments.js?v=be083a9e44"></script>
+<script src="../assets/comments.js?v=5436618302"></script>
 </body>
 </html>

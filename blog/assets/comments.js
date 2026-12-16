@@ -12,6 +12,7 @@
   const name = byId('comment-name');
   const list = byId('comment-list');
   const more = byId('comments-more');
+  const githubMore = byId('github-more');
   function randomKey() {
     const bytes = crypto.getRandomValues(new Uint8Array(16));
     return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
@@ -71,7 +72,13 @@
     const time = element('time', date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }));
     time.dateTime = date.toISOString();
     meta.append(author, time);
-    if (row.mine) {
+    if (row.url) {
+      const link = element('a', 'GitHub');
+      link.href = row.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      meta.append(link);
+    } else if (row.mine) {
       const remove = element('button', '', 'comment-remove');
       remove.type = 'button';
       translate(remove, '删除', 'Delete');
@@ -84,9 +91,27 @@
       meta.append(remove);
     }
     item.append(meta, element('p', row.body));
+    if (row.replies?.length) {
+      const replies = element('ul', '', 'github-replies');
+      replies.append(...row.replies.map(renderComment));
+      item.append(replies);
+    }
+    if (row.moreReplies || (row.url && !row.body)) {
+      const link = element('a');
+      link.href = row.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      translate(link, '在 GitHub 查看完整内容', 'View on GitHub');
+      item.append(link);
+    }
     return item;
   }
 
+  let localRows = [];
+  let localCount;
+  let github;
+  let syncing = false;
+  let githubPaged = false;
   let lastId;
   let busy = false;
   let loaded = false;
@@ -96,8 +121,58 @@
   function renderLike(active, count) {
     like.setAttribute('aria-pressed', String(active));
     translate(like.querySelector('span'), active ? '已点赞' : '点赞', active ? 'Liked' : 'Like');
-    byId('like-count').textContent = count ?? '';
+    byId('like-count').textContent = count == null ? '' : count + (github?.likes ?? 0);
+    if (github && count != null) {
+      status('like-sources', '本站 ' + count + ' 赞 · GitHub ' + github.likes + ' 赞',
+        'Blog ' + count + ' · GitHub ' + github.likes);
+    }
   }
+  function renderDiscussion() {
+    const count = (localCount ?? 0) + (github?.count ?? 0);
+    byId('comment-count').textContent = count;
+    const rows = localRows.concat(github?.comments ?? []).sort((a, b) => b.created - a.created);
+    list.replaceChildren(...rows.map(renderComment));
+    if (loaded) {
+      if (!count && !syncing) status('comments-status', '暂无评论，欢迎留言。', 'Be the first to comment.');
+      else status('comments-status');
+    }
+  }
+
+  // GitHub is read-only here. A slow GitHub request never blocks the local form.
+  async function syncGitHub(before) {
+    if (syncing || !githubMore) return;
+    syncing = githubMore.disabled = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const url = new URL(section.dataset.endpoint + '/github', location.href);
+      // Rotate the CDN key once per minute, even if an edge extends max-age.
+      url.searchParams.set('minute', Math.floor(Date.now() / 60000));
+      if (before) url.searchParams.set('before', before);
+      const result = await fetch(url, { credentials: 'omit', signal: controller.signal });
+      if (!result.ok) throw new Error('GitHub unavailable');
+      const page = await result.json();
+      if (before) {
+        githubPaged = true;
+        const ids = new Set(github.comments.map(row => row.id));
+        github.comments.push(...page.comments.filter(row => !ids.has(row.id)));
+        github.before = page.before;
+      } else github = page;
+      githubMore.hidden = !github.before;
+      status('github-status');
+    } catch {
+      status('github-status', 'GitHub 同步暂时不可用，本站互动不受影响。',
+        'GitHub sync is unavailable. You can still like and comment here.', true);
+    } finally {
+      clearTimeout(timer);
+      syncing = githubMore.disabled = false;
+      if (!busy) {
+        renderLike(liked, likes);
+        renderDiscussion();
+      }
+    }
+  }
+
   function setBusy(value) {
     busy = value;
     like.disabled = submit.disabled = more.disabled = value;
@@ -119,17 +194,16 @@
       liked = result.liked;
       likes = result.likes;
       renderLike(liked, likes);
-      byId('comment-count').textContent = result.count;
+      localCount = result.count;
       if (action !== 'like' || !loaded) {
-        if (!data.before) list.replaceChildren();
-        list.append(...result.comments.map(renderComment));
+        localRows = data.before ? localRows.concat(result.comments) : result.comments;
         lastId = result.comments.at(-1)?.id;
         more.hidden = !result.more;
         translate(more, '加载更多评论', 'Load more comments');
-        if (!result.count) status('comments-status', '暂无评论，欢迎留言。', 'Be the first to comment.');
-        else status('comments-status');
+        status('comments-status');
         loaded = true;
       }
+      renderDiscussion();
       if (action === 'comment') {
         pending = null;
         body.value = '';
@@ -138,7 +212,8 @@
       }
       if (action === 'delete') status(message, '评论已删除。', 'Comment deleted.');
     } catch (err) {
-      if (action === 'like') renderLike(liked, likes);
+      renderLike(liked, likes);
+      renderDiscussion();
       if (action === 'read') {
         status(message, '暂时无法加载评论。', 'Comments are unavailable right now.', true);
         more.hidden = false;
@@ -173,7 +248,18 @@
     update(pending, 'comment-status');
   });
 
-  function load() { update({ action: 'read' }, 'comments-status'); }
+  function load() {
+    update({ action: 'read' }, 'comments-status');
+    syncGitHub();
+    githubMore?.addEventListener('click', () => syncGitHub(github?.before));
+    // Avoid resetting a paged discussion while a reader browses older comments.
+    setInterval(() => {
+      const rect = section.getBoundingClientRect();
+      if (!document.hidden && !busy && !githubPaged && rect.top < innerHeight && rect.bottom > 0) {
+        syncGitHub();
+      }
+    }, 60000);
+  }
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) {
