@@ -295,6 +295,21 @@
  <p>生成结果仍然可以反过来改善理解。它能暴露计划中的缺口，失败能指出条件之间的矛盾，成对的修改能说明一个抽象变量究竟怎样影响观测。这些信息有助于改善世界表示。</p>
  <p>以玻璃杯为例。识别它时，模型可以忽略杯壁厚度、环境反射与桌面焦散，仍然给出正确答案。生成同一个杯子时，这些差异就重新变得重要：杯壁稍厚一点，光路可能变化；光源移位，反射与阴影需要一起改变。</p>
  <p>许多理解任务允许模型对外观变化保持不敏感，生成任务却要求它对其中一部分变化负责。如果这种要求进入共享表示，“玻璃”“透明”“光照”就不再只是标签，而会对应更具体的可观察关系。</p>
+ <p>同样是玻璃，不妨试试这个 Prompt。</p>
+ <p>“一件由玻璃制成的衬衫，在风中飘动。”</p>
+ <p>在语言里，把“玻璃”和“衬衫”组合起来很容易。可风一吹，衣角会像布一样卷起来，还是整件衬衫像一块玻璃那样来回晃动？如果它能弯，弯到什么程度会碎？要把这个镜头拍出来，我们得先决定，哪些性质取自玻璃，哪些取自布料。</p>
+ <p>视觉概念的组合泛化，究竟发生在哪个空间？我觉得可以分三个层次来看。</p>
+ <table>
+ <thead>
+  <tr><th>空间</th><th>组合的对象</th></tr>
+ </thead>
+ <tbody>
+  <tr><td>Language Space</td><td>概念、意图和关系</td></tr>
+  <tr><td>World Representation</td><td>属性、约束、状态及其变化规律</td></tr>
+  <tr><td>Visual Space</td><td>几何、材质和光照，以及它们共同产生的视觉观测</td></tr>
+ </tbody>
+ </table>
+ <p>假设这件衬衫像布一样柔软，又能像玻璃一样折射光线。隔着袖子看过去，一道褶皱让原本笔直的窗框看起来弯了一截。<strong>当褶皱沿着袖子往上走，窗框看起来弯曲的那一截，会不会也跟着往上移？</strong> 单看一帧，褶皱和折射可能都很逼真。把视频放一遍，就容易看出模型有没有把这两件事联系起来。</p>
  <p>生成因此不只是理解的下游应用。它也可以成为学习世界表示的一种方式。</p>
 
  <h3>7.1 Tacit Knowledge：语言无法穷尽的视觉经验</h3>
@@ -391,6 +406,9 @@
  <p>这三项任务可以由不同模块分担，也可以由同一个模型共享参数来完成。比如，系统可以先在状态空间中比较不同动作的后果，只把少数候选解码成视频。</p>
  <p>例如，机器人准备拿起桌上的杯子。LLM/VLM 理解任务并识别杯子、手和桌面；World Representation 记录杯子的位置、机器人手部的状态以及关键接触关系；规划模块提出候选动作；Dynamics Model 可以结合物理模拟，预测不同动作下杯子会怎样移动；生成模型则在需要视觉预览或结果呈现时，把预测状态实现为具体画面。执行之后，新的观测再用于更新状态，形成下一轮预测与行动。</p>
  <p>这样的系统也能解释为什么视频模型的长期价值，不必取决于它是否独立成为智能核心。它可以负责实现那些难以用代码和显式规则完整描述的视觉分布，同时接受 World State 的约束；它不需要独自理解全部世界规律，却能成为模拟器中不可替代的视觉实现机制。</p>
+ <p>前面那张表里的分工，有多少需要写进模型的结构里？我并不确定。把几何、材质、动力学和渲染分开，方便我们分析问题。可如果把这套划分固定下来，模型将来能学到什么，反倒可能受限于我们今天能说清楚什么。</p>
+ <p>拿刚才的杯子来说，我们可以事先告诉模型要记住手指有没有碰到杯柄。我更感兴趣的是，能不能找到一种足够简单的表示和预测目标，让模型从大规模的连续观测和交互中，自己发现哪些状态值得长期保留，以及支配这些状态变化的规律。</p>
+ <p>语言模型有了 Next-Token Prediction。<strong>在视觉世界里，什么样的学习目标能起到类似的作用？</strong> 我觉得我们还没有足够好的答案。</p>
  <p>一个系统是否真正接近 General Video Simulator，不能只看生成的视频是否流畅。它还需要检验实体身份能否跨遮挡保持，动作是否产生相应后果，改变关键条件后未来是否合理变化，模型能否泛化到未见过的对象与动作组合，以及长时间运行后状态是否稳定。</p>
  <p><strong>Visual Plausibility is not World Consistency。</strong>画面逼真是重要能力，却不能替代状态持久性、动作可控性和因果正确性。</p>
 
@@ -649,6 +667,21 @@
  <p>Generation can still improve understanding in return. An output can reveal a gap in a plan, a failure can expose conflicting conditions, and a before-and-after pair can show how an abstract variable affects what we observe. This evidence can improve the world representation.</p>
  <p>Consider a drinking glass. A model can recognize it while ignoring the thickness of its walls, reflections of its surroundings and caustics on the tabletop. To generate the same glass, those details matter again. A slightly thicker wall can change the path of light. Move the light source and both reflections and shadows must change.</p>
  <p>Many understanding tasks allow a model to ignore changes in appearance. Generation holds it accountable for some of those changes. When that demand shapes a shared representation, labels such as “glass,” “transparent” and “lighting” become tied to specific, observable relationships.</p>
+ <p>Let’s try another prompt involving glass.</p>
+ <p>“A shirt made of glass, fluttering in the wind.”</p>
+ <p>It’s easy to put “glass” and “shirt” together in a sentence. But when the wind picks up, does the hem curl like fabric, or does the whole shirt swing like a pane of glass? If it bends, how far can it bend before it shatters? To make the shot, we have to decide which properties the shirt inherits from glass and which from fabric.</p>
+ <p>Where does compositional generalization over visual concepts take place? I think it helps to look at three levels.</p>
+ <table>
+ <thead>
+  <tr><th>Space</th><th>What gets combined</th></tr>
+ </thead>
+ <tbody>
+  <tr><td>Language Space</td><td>Concepts, intentions and relationships</td></tr>
+  <tr><td>World Representation</td><td>Properties, constraints, states and dynamics</td></tr>
+  <tr><td>Visual Space</td><td>Geometry, materials, lighting and the observations they jointly produce</td></tr>
+ </tbody>
+ </table>
+ <p>Suppose the shirt is as soft as fabric and refracts light like glass. Seen through a fold in the sleeve, the straight edge of a window frame appears to bend. <strong>As the fold travels up the sleeve, does the bend move with it?</strong> In a still frame, the fold and the refraction might each look convincing. Watching the clip makes it easier to tell whether the model has learned how the two are related.</p>
  <p>Generation can put understanding to work. It can also teach a model how to represent the world.</p>
 
  <h3>7.1 Tacit knowledge and the visual experience words cannot fully capture</h3>
@@ -744,6 +777,9 @@
  <p>Separate modules can handle these three tasks, or one model can share parameters across them. A system could compare the consequences of different actions in state space and decode only a few candidates into video.</p>
  <p>Consider a robot about to pick up a cup from a table. An LLM or VLM interprets the task and identifies the cup, the hand, and the tabletop. The world representation records the cup’s position, the state of the robot’s hand, and key points of contact. A planner proposes candidate actions. The dynamics model can use a physics simulator to predict how the cup will move under each grasp. When a preview or a visual record of the result is needed, a generative model turns the predicted states into images. After the robot acts, new observations update the state for the next round of prediction and action.</p>
  <p>This design also explains why a video model can have lasting value even if other components do most of the reasoning. Guided by the world state, it can realize visual distributions that code and explicit rules struggle to describe in full. Even without learning every law of the world on its own, it can become indispensable as the simulator’s visual realizer.</p>
+ <p>How much of the division of labor in that table should we build into the model’s architecture? I’m not sure. Thinking separately about geometry, materials, dynamics and rendering helps us reason about the problem. Hardwiring those distinctions into the model could limit what it learns tomorrow to what we can explain today.</p>
+ <p>In the example above, we could tell the model to keep track of whether the fingers touch the handle. I’m more interested in whether the model could discover that for itself. Could we find a simple enough representation and prediction objective for a model to learn, from continuous observation and interaction at scale, which states to retain over time and what governs their evolution?</p>
+ <p>For language models, we have next-token prediction. <strong>What learning objective could play a similar role in the visual world?</strong> I don’t think we have a good enough answer yet.</p>
  <p>Smooth video alone tells us little about how close a system is to a general video simulator. Can it track the same entity through an occlusion? Do actions have the appropriate consequences? Does the future change as expected when we alter a key condition? Can the system generalize to unfamiliar combinations of objects and actions? Does its state remain stable over long runs?</p>
  <p><strong>Visual Plausibility is not World Consistency.</strong> Realism matters. We also need persistent state, control over actions, and the right causal relationships.</p>
 
