@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400;1,700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../assets/post.css?v=35156d6451">
+<link rel="stylesheet" href="../assets/post.css?v=319a5b08cd">
 </head>
 <body>
 <div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -797,16 +797,44 @@
  </ol>
 </section>
 
-<!-- Comments via giscus (GitHub Discussions). -->
-<section id="comments" class="comments"
-  data-repo="caixin98/caixin98.github.io"
-  data-repo-id="R_kgDOJT1snA"
-  data-category="Announcements"
-  data-category-id="DIC_kwDOJT1snM4DNct9">
+<section id="comments" class="comments" aria-labelledby="comments-title"
+  data-endpoint="https://caixin98-blog-discussion.caixin025.chatgpt.site/api/beyond-diffusion">
  <div class="section-label">Discussion · 讨论</div>
- <h2><span class="i18n-zh">评论与讨论</span><span class="i18n-en">Comments</span></h2>
- <p class="note"><span class="i18n-zh">欢迎留言讨论、指出错误或补充实验结果，也可以直接给文章点一个表情。评论托管在 GitHub Discussions，登录 GitHub 账号即可发言。</span><span class="i18n-en">Comments, corrections and additional results are welcome, and you can leave a reaction on the post. Discussion is hosted on GitHub Discussions; sign in with GitHub to take part.</span></p>
- <div id="comments-mount"></div>
+ <div class="comment-row">
+  <h2 id="comments-title"><span class="i18n-zh" lang="zh-CN">评论与讨论</span><span class="i18n-en" lang="en">Comments</span> <span id="comment-count"></span></h2>
+  <button type="button" id="post-like" aria-pressed="false" disabled>
+   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M7 10H3v11h4V10Zm0 0 4-5 1-3c2 0 3 1.5 3 3.5L14 9h5a2 2 0 0 1 2 2.5l-1.8 8A2 2 0 0 1 17.3 21H11l-4-1"/>
+   </svg>
+   <span><span class="i18n-zh" lang="zh-CN">点赞</span><span class="i18n-en" lang="en">Like</span></span>
+   <span id="like-count"></span>
+  </button>
+ </div>
+ <p id="like-status" role="status"></p>
+ <p class="note" id="comment-info"><span class="i18n-zh" lang="zh-CN">无需登录即可点赞或留言。评论公开可见，留空昵称即可匿名发布。</span><span class="i18n-en" lang="en">No sign-in needed to like or comment. Comments are public. Leave your nickname blank to post anonymously.</span></p>
+ <form id="comment-form" method="post">
+  <div class="comment-row">
+   <label for="comment-body"><span class="i18n-zh" lang="zh-CN">写评论</span><span class="i18n-en" lang="en">Write a comment</span></label>
+   <span id="comment-length">0 / 1000</span>
+  </div>
+  <textarea id="comment-body" rows="4" required maxlength="1000" aria-describedby="comment-info comment-length"></textarea>
+  <div class="comment-row">
+   <label for="comment-name"><span class="i18n-zh" lang="zh-CN">昵称（可选）</span><span class="i18n-en" lang="en">Nickname (optional)</span>
+    <input id="comment-name" type="text" maxlength="32" autocomplete="off">
+   </label>
+   <input id="comment-website" type="text" name="website" tabindex="-1" autocomplete="off" hidden>
+   <button id="comment-submit" type="submit" disabled><span class="i18n-zh" lang="zh-CN">发布评论</span><span class="i18n-en" lang="en">Post comment</span></button>
+  </div>
+  <p id="comment-status" role="status"></p>
+ </form>
+ <ul id="comment-list"></ul>
+ <p id="comments-status" role="status"></p>
+ <button id="comments-more" type="button" hidden><span class="i18n-zh" lang="zh-CN">加载更多评论</span><span class="i18n-en" lang="en">Load more comments</span></button>
+ <noscript><p class="note">请启用 JavaScript 或前往 GitHub 评论。 / Enable JavaScript or comment on GitHub.</p></noscript>
+ <p class="note comment-github">
+  <a href="https://github.com/caixin98/caixin98.github.io/discussions/1" target="_blank" rel="noopener"><span class="i18n-zh" lang="zh-CN">前往 GitHub 评论</span><span class="i18n-en" lang="en">Comment on GitHub</span></a>
+  <span class="i18n-zh" lang="zh-CN">GitHub 上的讨论单独显示，发言需登录。</span><span class="i18n-en" lang="en">Sign in to join the separate discussion on GitHub.</span>
+ </p>
 </section>
 </main>
 </div>
@@ -814,6 +842,7 @@
 <footer class="foot">
  <p>© 2026 Xin Cai · Personal research perspective</p>
 </footer>
-<script src="../assets/post.js?v=62bce86523"></script>
+<script src="../assets/post.js?v=9f15b85537"></script>
+<script src="../assets/comments.js?v=be083a9e44"></script>
 </body>
 </html>

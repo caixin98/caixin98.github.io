@@ -294,59 +294,6 @@
     });
   });
 
-  /* ---- Comments: giscus, loaded when the reader gets near the end ---- */
-  var comments = document.getElementById('comments');
-  var mount = document.getElementById('comments-mount');
-  function giscusTheme() { return root.getAttribute('data-theme') === 'dark' ? 'transparent_dark' : 'light'; }
-  function giscusLang() { return root.getAttribute('data-lang') === 'en' ? 'en' : 'zh-CN'; }
-  function giscusSet(config) {
-    var frame = document.querySelector('iframe.giscus-frame');
-    if (frame && frame.contentWindow) frame.contentWindow.postMessage({ giscus: { setConfig: config } }, 'https://giscus.app');
-  }
-  function loadComments() {
-    var d = comments.dataset;
-    if (!d.repoId || !d.categoryId) {
-      // Not configured yet: tell the author on a draft, stay silent for readers.
-      if (root.hasAttribute('data-draft')) {
-        var off = document.createElement('div');
-        off.className = 'comments-off';
-        off.innerHTML = '评论区尚未启用：在 <a href="https://giscus.app/zh-CN" target="_blank" rel="noopener">giscus.app</a> ' +
-          '生成配置后，把 <code>data-repo-id</code> 和 <code>data-category-id</code> 填进本页的 <code>#comments</code> 即可。';
-        mount.appendChild(off);
-      } else {
-        comments.hidden = true;
-      }
-      return;
-    }
-    var s = document.createElement('script');
-    s.src = 'https://giscus.app/client.js';
-    s.async = true;
-    s.crossOrigin = 'anonymous';
-    var attrs = {
-      'data-repo': d.repo, 'data-repo-id': d.repoId,
-      'data-category': d.category, 'data-category-id': d.categoryId,
-      'data-mapping': 'pathname', 'data-strict': '1',
-      'data-reactions-enabled': '1', 'data-emit-metadata': '0',
-      'data-input-position': 'top', 'data-theme': giscusTheme(), 'data-lang': giscusLang()
-    };
-    Object.keys(attrs).forEach(function (k) { s.setAttribute(k, attrs[k]); });
-    mount.appendChild(s);
-  }
-  if (comments && mount) {
-    if ('IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (entries) {
-        if (entries.some(function (e) { return e.isIntersecting; })) { io.disconnect(); loadComments(); }
-      }, { rootMargin: '800px 0px' });
-      io.observe(comments);
-    } else {
-      loadComments();
-    }
-    if (themeBtn) themeBtn.addEventListener('click', function () { giscusSet({ theme: giscusTheme() }); });
-    Array.prototype.forEach.call(segBtns, function (b) {
-      b.addEventListener('click', function () { giscusSet({ lang: giscusLang() }); });
-    });
-  }
-
   /* ---- Scroll: progress bar + active rail entry ---- */
   var bar = document.getElementById('progress');
   var ticking = false;
