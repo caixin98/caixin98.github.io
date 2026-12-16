@@ -109,12 +109,13 @@
   <video controls playsinline preload="none" width="1280" height="720" aria-label="Vesper House" poster="https://developers.openai.com/showcase/vesper-house/cover.webp" src="https://cdn.openai.com/devhub/showcase/vesper-house/film-8add4ed4b96b.webm"></video>
  </figure>
  <p>既然 LLM 已经能理解场景、编写程序、调用渲染器，为什么还需要 Diffusion？</p>
+ <p><strong>LLM 给出的条件越准确，生成器执行得越可靠，Diffusion 学到的视觉先验就越能派上用场。</strong></p>
  <p>在调用渲染器之前，模型得先准备好场景所需的几何、材质和运动数据。光是这一步，就可能花掉大量时间和算力。</p>
  <p>一滴水撞上液面，边缘向外翻成水冠，随后碎成细小的水珠；丝绸滑过桌沿，褶皱随着受力向下传递；光穿过玻璃，在桌面留下随杯壁形状和光源位置变化的亮纹。描述这些现象并不难。难的是把它们全部变成准确、可执行、计算成本可接受的程序。</p>
  <p><strong>理解一个场景应该是什么样子，不等于已经拥有高效实现它的机制。</strong></p>
  <p>还是拿那滴水来说。拍一段水滴落下的特写，Astra 可以指定水滴落在哪里、什么时候撞上液面、相机怎么走。至于水冠的边缘怎样翻起、水珠怎样散开，往往有许多种合理的结果。Diffusion 可以从大量视频中学习这些变化，在给定条件下生成其中一种。</p>
  <p>LLM 的进步对 Diffusion 有两个方向相反的影响。一些过去交给生成模型的任务，现在写一段程序就能完成。另一些任务，过去即使能生成很好的画面，也因为控制不住关键细节，很难得到真正的应用。现在，LLM 能把这些要求变成生成器可以直接使用的条件。</p>
- <p>Diffusion 已经学到了相当丰富的视觉先验。对一个能画好水花的模型来说，能否让水花在指定的那一帧、那个位置溅起，往往决定了这个镜头能不能用。<strong>LLM 给出的条件越准确，生成器执行得越可靠，这些视觉先验就越能派上用场。</strong></p>
+ <p>对一个能画好水花的模型来说，能否让水花在指定的那一帧、那个位置溅起，往往决定了这个镜头能不能用。</p>
  <p>这篇文章沿着三个时间尺度讨论这种分工：</p>
  <ul>
   <li><strong>短期：Replace Blender。</strong> 让生成模型接受接近图形学软件的控制信号，成为 Agent 可以直接调用的视觉执行工具。</li>
@@ -252,7 +253,6 @@
  <p>物体的位置、相机的轨迹和动作发生的时刻，都可以作为显式的时空约束。换个机位拍摄同一段动作时，相机轨迹可以改变，物体在场景中的运动轨迹和关键事件的时间却应该保持一致。</p>
  <p>以拿起杯子为例。手何时握住杯柄、杯子何时离开桌面、放下后停在哪里，必须在不同镜头中保持一致。袖口形成哪一道褶皱、玻璃上出现哪一处细小反光，则可以有多种合理实现。</p>
  <p><strong>控制接口应该固定必须成立的事实，为仍有余地的视觉变化保留自由。</strong></p>
- <p>控制接口的收益不只是“更听 Prompt 的话”，而是让已经作出的决定能够在生成过程中持续生效。</p>
  <p>条件也不能一味加细。准确的相机轨迹应该被严格执行；粗糙的人体代理模型，可能只适合提供位置与朝向。如果把不准确的手指几何也当作硬约束，生成器越服从，错误就越稳定。接口必须区分哪些是必须遵守的状态，哪些只是供参考的草图。</p>
 
  <h3>5.3 用干预学习可靠的控制</h3>
@@ -274,7 +274,6 @@
  <div class="eq" id="cn-cost"><span class="cost-label"><math displaystyle="true"><mtext>每个可用结果的期望成本</mtext></math></span> <math displaystyle="true"><mo>≈</mo><mfrac><mtext>单次生成成本</mtext><mrow><mi>P</mi><mo>(</mo><mtext>可用</mtext><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><mtext>条件</mtext><mo>)</mo></mrow></mfrac><mo>.</mo></math></div>
  <p>加快采样降低分子，可靠控制提高分母。一个极快、却经常改掉关键事实的模型，未必比一个稍慢但稳定的模型更省钱。</p>
  <p>这也解释了为什么 Code-to-Video 的成本不能只看一次程序生成或一次渲染。场景搭建得越复杂，Agent 越依赖反复预览和修正；如果每次修改都会破坏人物身份、物体位置或动作连续性，原本可以复用的场景就得一遍遍重做。反过来，可靠的条件服从和局部可编辑性能够减少返工，让一次生成的结果更接近可交付状态。</p>
- <p>因此，可靠控制不是画质之外的附加指标，而是决定总成本的变量。它既影响生成成功率，也影响失败后需要付出多少额外的程序修改、渲染和人工检查。</p>
  <p><strong>生成速度决定系统能够尝试多少次，条件服从决定这些尝试有多少真正有用。</strong></p>
 
  <h3>6.2 少步生成让画面进入推理过程</h3>
@@ -309,7 +308,7 @@
  <h2 id="cn8">8. Understanding and Generation：从能力互补到学习闭环</h2>
  <p>前面讨论的是推理时的分工：理解模型负责识别目标、组织条件和评价结果，生成模型负责把这些条件实现为具体的视觉观测。但如果两者始终只是通过一次工具调用连接，它们的能力提升仍然相对独立。更有价值的方向，是让理解与生成形成一个持续的反馈闭环。</p>
  <p>这个闭环可以从一个具体过程开始：模型先观察输入，识别对象、关系、动作和场景状态；再根据任务目标形成条件，调用生成模型得到一个视觉结果；随后，理解模型重新检查结果，判断哪些要求已经满足、哪些状态发生了偏差，以及下一步应该修改什么。生成不再是流程的终点，而成为理解模型检验自身判断的一种方式。</p>
- <p>关键在于，生成结果提供了额外的反馈。一个结构条件可能在语言层面看起来完整，但只有真正生成之后，才会暴露出条件之间的冲突、表示中的缺失，或者模型尚未掌握的视觉规律。例如，模型能够识别玻璃杯，也能描述它的位置，却可能无法在改变光源后正确预测折射和反射。生成结果把这种抽象理解与具体视觉后果之间的差距显露出来，评价过程再将差距转化为可操作的修正信号。</p>
+ <p>一组条件在文字上看起来很完整，生成画面之后，才可能暴露出条件之间的冲突或表示中的缺失。理解模型可以据此判断下一步该改什么。</p>
  <p id="cn-loop-ceiling" style="scroll-margin-top: calc(var(--nav-h) + 20px)"><strong>相比只用 Blender，引入 Diffusion 有机会提高整个闭环的上限。</strong> 比如，Agent 看得出一件外套太僵硬，但在现有的材质和布料参数下，试了很多次也未必能调出自然的垂坠感。给定同样的姿态和机位，Diffusion 可以借助学到的视觉先验，生成一个更自然的版本，供 Agent 对照着改。</p>
  <p>在《Last Train》的<a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#guided-rounds" target="_blank" rel="noopener">另一组实验</a>里，NVIDIA Sana 团队让 MiniMax H3 参考 Fable 5.2 的第一版画面，逐个镜头重新生成。Fable 参考这些画面修改场景，在保留原有构图和叙事的同时，改善了服装、材质和光照。[6]</p>
  <figure class="post-film" id="cn-last-train" style="scroll-margin-top: calc(var(--nav-h) + 20px)">
@@ -415,7 +414,6 @@
  <p>长期来看，产品化只是视觉智能发展的一段旅程，而不是终点。视觉世界仍然包含大量难以被语言完整描述、难以被显式规则穷尽的知识。空间、运动、物理交互、连续状态变化，以及人类长期积累的默会知识，都还有广阔的探索空间。一个模型能够生成逼真的视频，不代表它真正理解了视频中的世界；能够预测下一帧，也不代表它掌握了动作与未来状态之间的因果关系。</p>
  <p><strong>短期内，视频模型需要学会成为更好的工具。长期来看，从连续的视觉观测中学习世界如何随动作而变化，仍是构建通用世界模型的关键。</strong></p>
  <p>Diffusion 的价值不在于永远占据生成系统的中心，而在于它提供了一种从数据中学习复杂视觉分布、并将抽象条件转化为感知结果的机制。World Model 不必亲自生成每一处视觉细节，Realizer 也不必独自理解全部世界规律。真正重要的是，两者能否通过足够丰富的表示和可靠的控制接口协同工作。</p>
- <p>视觉智能的下一步，不是让一个模型包办所有事情，而是让每一种计算都承担它最擅长、也最值得付出的部分。</p>
  <p><strong>最终目标不是生成更多像素，而是用更少的计算学到更多关于世界的知识，并把这些知识可靠地实现出来。</strong></p>
  <p id="cn-rain" style="scroll-margin-top: calc(var(--nav-h) + 20px)">要看生成结果能否经得起下一次修改，不妨回到《Vesper House》里那扇挂着雨滴的窗前。假设导演看完第一版，只提了一条意见。</p>
  <blockquote>镜头再晚半秒穿过玻璃。我想看那两滴雨先汇到一起。</blockquote>
@@ -468,12 +466,13 @@
   <figcaption class="note">Thomas Ricouard, OpenAI · <a href="https://developers.openai.com/showcase/vesper-house" target="_blank" rel="noopener"><em>Vesper House</em></a> [2]</figcaption>
  </figure>
  <p>If an LLM can already understand a scene, write code and call a renderer, why do we still need diffusion?</p>
+ <p><strong>The more precisely an LLM specifies the conditions and the more reliably a generator follows them, the more useful the visual priors learned by diffusion models become.</strong></p>
  <p>Before calling the renderer, the model has to prepare the geometry, materials and motion data the scene requires. That step alone can take considerable time and compute.</p>
  <p>A drop hits the water. The rim of the splash curls outward into a crown, then breaks into tiny droplets. Silk slips over the edge of a table, folds traveling down the fabric as the tension shifts. Light passes through a drinking glass, tracing bright patterns across the table that change with the shape of the glass and the position of the light. These phenomena are easy to describe. The hard part is turning all of them into accurate programs we can afford to run.</p>
  <p><strong>Knowing what a scene should look like doesn’t mean we can produce it efficiently.</strong></p>
  <p>Take that drop of water. For a close-up, Astra could specify where and when it hits the surface and how the camera moves. The rim of the splash could curl up and break into droplets in any number of plausible ways. A diffusion model can learn that variation from video and generate one such outcome under the given conditions.</p>
  <p>Better LLMs pull diffusion in two directions. Some tasks we used to give a generator now take just a few lines of code. For other tasks, generators could already produce beautiful images, but limited control over key details made them hard to use in practice. LLMs can now turn those requirements into conditions a generator can use directly.</p>
- <p>Diffusion models have learned rich visual priors. Even when a model can produce a convincing splash, the shot may be usable only if the splash occurs in the right spot at the right frame. <strong>The more precisely an LLM specifies those conditions and the more reliably a generator follows them, the more useful those priors become.</strong></p>
+ <p>Even when a model can produce a convincing splash, the shot may be usable only if the splash occurs in the right spot at the right frame.</p>
  <p>This essay follows that division of labor across three time horizons.</p>
  <ul>
   <li><strong>Short term · Replace Blender.</strong> Give generative models controls close to those of graphics software so an agent can call them directly to produce visuals.</li>
@@ -608,7 +607,6 @@
  <p>Object positions, camera trajectories and the timing of actions can all serve as explicit spatial and temporal constraints. When shooting the same action from a different angle, the camera path can change while the object’s trajectory through the scene and the timing of key events should remain consistent.</p>
  <p>Take the shot of someone picking up a glass. The moment the hand closes around the handle, the instant the glass leaves the table and the spot where it comes to rest when set down must agree across shots. There are many plausible ways for a cuff to crease or a tiny glint to appear on the glass.</p>
  <p><strong>A control interface should hold essential facts fixed and leave room for visual variation wherever the task allows it.</strong></p>
- <p>Better prompt following is one benefit of such an interface. The deeper benefit is that earlier decisions stay in force throughout generation.</p>
  <p>More precise conditions help only when that precision is warranted. The model should follow an accurate camera trajectory exactly. A rough proxy for a human body may be useful only for position and orientation. Treat inaccurate finger geometry as a hard constraint, and the more faithfully the generator obeys, the more consistently it reproduces the error. The interface must distinguish binding constraints on state from sketches meant only as guidance.</p>
 
  <h3>5.3 Learning reliable control through interventions</h3>
@@ -630,7 +628,6 @@
  <div class="eq" id="en-cost"><span class="cost-label"><math displaystyle="true"><mtext>Expected cost per usable result</mtext></math></span> <math displaystyle="true"><mo>≈</mo><mfrac><mtext>Cost per generation</mtext><mrow><mi>P</mi><mo>(</mo><mtext>usable</mtext><mo stretchy="false" lspace="0.21em" rspace="0.21em">∣</mo><mtext>conditions</mtext><mo>)</mo></mrow></mfrac><mo>.</mo></math></div>
  <p>Faster sampling lowers the numerator. Reliable control raises the denominator. A very fast model that often changes essential facts can cost more to use than a slightly slower, dependable one.</p>
  <p>This also explains why the cost of writing a program or rendering a scene once tells us little about the total cost of code-to-video generation. The more complex the scene, the more the agent relies on repeated previews and corrections. If every edit disrupts a character’s identity, an object’s position or the continuity of motion, the agent ends up rebuilding a scene it should have been able to reuse. Reliable adherence to conditions and the ability to edit locally reduce rework and bring the first output closer to something a user can deliver.</p>
- <p>Reliable control directly affects total cost. It determines both how often generation succeeds and how much extra programming, rendering and human review a failure requires.</p>
  <p><strong>Generation speed determines how many attempts the system can make. Adherence to conditions determines how many of those attempts prove useful.</strong></p>
 
  <h3>6.2 How few-step generation makes images part of reasoning</h3>
@@ -665,7 +662,7 @@
  <h2 id="en8">8. Understanding and Generation — From Complementary Skills to a Learning Loop</h2>
  <p>So far, we have considered how to divide the work at inference time. The understanding model identifies the goal, organizes conditions and evaluates the result. The generative model turns those conditions into concrete visual observations. If a single tool call is the only link between them, the two models still improve largely in isolation. A more promising direction is to connect understanding and generation through a continuous feedback loop.</p>
  <p>The loop can begin with a simple sequence. The model examines the input and identifies objects, relationships, actions and the state of the scene. It translates the task into conditions and calls the generator to produce a visual result. The understanding model then inspects that result. Which requirements did it meet? Which states drifted from the plan? What should change next? Generation gives the understanding model a way to test its own judgments.</p>
- <p>The output itself supplies additional feedback. A set of structural conditions may sound complete in words. Generating the scene can expose conflicts between conditions, gaps in the representation or visual regularities the model has yet to learn. For instance, a model may recognize a glass and describe its position yet fail to predict how refraction and reflection will change when the light moves. Generation reveals the distance between abstract understanding and concrete visual consequences. Evaluation turns that gap into a signal the model can act on.</p>
+ <p>A set of conditions may sound complete in words. Generating the scene can expose conflicts between conditions or gaps in the representation, giving the understanding model a clearer idea of what to change next.</p>
  <p id="en-loop-ceiling" style="scroll-margin-top: calc(var(--nav-h) + 20px)"><strong>Adding diffusion can raise the ceiling on what an agent can achieve through repeated edits in Blender.</strong> An agent might see that a coat looks stiff and still struggle to get it to drape naturally after many attempts with the available material and cloth settings. Given the same pose and camera angle, a diffusion model can draw on its learned visual priors to show the agent a more natural version to work toward.</p>
  <p>In <a href="https://nvlabs.github.io/Sana/Can-LLMs-Replace-Video-Diffusion/#guided-rounds" target="_blank" rel="noopener">another experiment with Last Train</a>, the NVIDIA Sana team used Fable 5.2’s first cut to guide MiniMax H3 as it regenerated each shot. Fable then used the resulting footage to revise the original scene, improving the clothing, materials and lighting while keeping the framing and narrative intact.[6]</p>
  <figure class="post-film" id="en-last-train" style="scroll-margin-top: calc(var(--nav-h) + 20px)">
@@ -770,7 +767,6 @@
  <p>In the long run, turning models into products is only one stage in the development of visual intelligence. Much of what we know about the visual world still resists a complete description in language or explicit rules. We have much to learn about space, motion, physical interaction, continuous changes in state, and the tacit knowledge people accumulate over a lifetime. A model can generate realistic video without understanding the world it depicts. It can predict the next frame without grasping the causal relationship between actions and future states.</p>
  <p><strong>In the near term, video models need to become better tools. In the long run, learning from continuous visual observations how the world changes in response to actions remains crucial to building a general world model.</strong></p>
  <p>Diffusion earns its place by learning complex visual distributions from data and turning abstract conditions into perceptible results. Its value can endure even as its role in the system changes. A world model need not generate every visual detail itself, and a realizer need not understand every law of the world on its own. What matters is whether a sufficiently rich representation and a reliable control interface allow the two to work together.</p>
- <p>The next step for visual intelligence is to let each kind of computation do the work it does best, where it most justifies its cost. No single model has to do everything.</p>
  <p><strong>The ultimate goal goes beyond generating more pixels. We want to learn more about the world with less compute and reliably translate that knowledge into what we generate.</strong></p>
  <p id="en-rain" style="scroll-margin-top: calc(var(--nav-h) + 20px)">To see what it takes for a shot to hold up through an edit, return to the rain-streaked window in <em>Vesper House</em>. Imagine the director watches the first cut and has just one note.</p>
  <blockquote>Take the camera through the glass half a second later. I want to see those two raindrops merge first.</blockquote>
