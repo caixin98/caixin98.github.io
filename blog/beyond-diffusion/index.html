@@ -166,8 +166,8 @@
  <p>代码之所以能写得很短，很大程度上是因为它可以复用现成的资产和算法。沿用 Wang[3] 的假设，每个像素用一个 Token，一秒钟的 1080p 视频按 24 帧算，就要将近五千万个 Token。有了现成的角色模型和动作，LLM 写几行代码就能让人物在指定的时间转身。角色长什么样、关节怎样带动身体，都不用再写一遍。</p>
  <p>Diffusion 也在复用已有的知识。衣料长什么样，穿在人身上会怎样随动作起伏，模型可以从大量视频里一起学到。所以，拿几 KB 的 Blender 脚本和几十 GB 的模型权重直接比压缩率，意义不大。前者只描述了一个镜头，后者却要用来生成许多不同的镜头。假设 Blender、资产库和训练好的模型都有了，拍一个新镜头，两边各自还得补充多少信息？</p>
  <p>再看把描述展开成画面的代价。场景越复杂，物理模拟可能越费计算，稠密 DiT 单次采样的计算量却可以基本不变。这里假设用的是同一个模型，分辨率、帧数、条件序列长度、采样方法和步数都一样。</p>
- <p>比如，同样一个转身，把贴身的短袖换成宽大的风衣，脚本里可能只改了一个文件名。衣摆甩出去，碰到腿，再落下来，布料模拟器得处理这些形变和碰撞。DiT 不会因为衣摆多碰了一次腿，就多跑一遍网络。当然，它也可能把这次碰撞画错。</p>
- <p>两个镜头各采样一次，DiT 的计算量差不多。<strong>可要达到同样的画质和控制精度，Diffusion 的总成本就比先模拟再渲染低吗？</strong> 光凭这一点还看不出来。即使 LLM 能写出整套程序，里面哪些计算值得交给专门的视觉模型来做，仍然是个独立的问题。</p>
+ <p>比如，拍一箱积木倒在地上的镜头。十块积木和一千块积木，脚本里可能只差一个数字。可要做刚体模拟，每块积木落在哪儿、和哪一块相撞，都得算。DiT 不会为每次碰撞多做一步去噪。当然，画出来的两块积木也可能撞着撞着就变成了一块。</p>
+ <p><strong>可要达到同样的画质和控制精度，Diffusion 的总成本就比先模拟再渲染低吗？</strong> 单次采样的计算量回答不了这个问题。即使 LLM 能写出整套程序，里面哪些计算值得交给专门的视觉模型来做，仍然是个独立的问题。</p>
 
  <h3>3.2 CPU 与 GPU：通用智能和专用视觉计算</h3>
  <p>LLM 很像早期计算机中的 CPU。</p>
@@ -206,12 +206,12 @@
  <p>评价一个生成模型，除了看它自己能生成多好的画面，还得看 Agent 能让它改什么，改起来有多可靠。</p>
 
  <h3>4.2 显式结构与生成先验如何互补</h3>
- <p><strong>Agent 在控制信号里指定了什么，决定了生成模型还要推断什么。</strong> 理想的情况是，Agent 能精确指定一个动作，又不必事先算出这个动作引起的每一处变化。</p>
- <p>一种分工是让 Diffusion 接手渲染。给定逐帧的几何、材质和光照，可以用路径追踪近似求解渲染方程[5]。另一个思路是用光栅化得到深度、法线和运动向量，再把它们连同材质和光照交给 Diffusion 来生成画面。经过少步蒸馏和量化，Diffusion 或许可以充当一个 Neural Shader。[12] 这种分工下，如果风衣每一帧的几何都由布料模拟器提供，衣摆怎么动，模拟器已经算过了。</p>
- <p>另一种分工是把一部分动态也交给生成模型。比如，Agent 只给出人物的动作、机位和风衣的参考图，衣摆怎么动，留给模型去预测。</p>
- <p>假设导演想把一个两秒钟的转身改成一秒，剩下一秒人物站着别动。把视频加速一倍，再定格最后一帧，人物倒是按时停下来了。可最有意思的，恰好是被定格掉的那一秒。人已经站住了，衣摆还会往前甩多远，又要多久才落下来？</p>
- <p>这个镜头可以用来检验模型会不会随着转身速度调整衣摆的运动。这样分工能不能省算力，还得另测。</p>
- <p>能给模型多大自由，还得看拍这个镜头的目的。拍一个人匆匆离开的背影，衣摆怎么动可以有许多合理的版本。可如果拍这条片子就是为了展示某款风衣的垂坠感，光给一张照片恐怕就不够了。</p>
+ <p><strong>Agent 在控制信号里指定了什么，决定了生成模型还要推断什么。</strong> 同一个镜头，Diffusion 可以只负责把已经算好的运动画出来，也可以参与预测一个动作会引起哪些变化。</p>
+ <p>如果每一帧的几何、材质和光照都已给定，剩下的就是渲染。可以用路径追踪近似求解渲染方程[5]，也可以先用光栅化得到深度、法线和运动向量，再把它们连同材质和光照交给 Diffusion 来生成画面。经过少步蒸馏和量化，Diffusion 或许可以充当一个 Neural Shader。[12]</p>
+ <p>比如，拍一个足球撞网的镜头。如果模拟器给出了球网每一帧的形状，网从哪里鼓起来、什么时候弹回去，在渲染之前就已经定了。</p>
+ <p>如果 Agent 只给出射门前的画面和足球的轨迹，球网怎么动，就得由模型来预测。</p>
+ <p>现在把这脚球从左上角改射到右下角。前一种做法得重新模拟球网。后一种做法里，Agent 只改足球的轨迹，模型能不能让球网也跟着变？</p>
+ <p>拍一段进球动画，球明明进了右下角，左上角的网却先鼓了起来，一眼就穿帮了。至于网绳随后抖几下，倒不必事先规定。</p>
 
  <h3>4.3 Perceptual Grounding 与 Perceptual Freedom</h3>
  <p>技术分工还取决于任务本身。即使使用同一套生成工具，不同内容对真实性、可控性和可接受误差的要求也可能完全不同。</p>
@@ -539,8 +539,8 @@
  <p>Code can be brief because it reuses assets and algorithms. At one token per pixel, as Wang[3] assumes, a single second of 1080p video at 24 frames per second would take nearly 50 million tokens. Given a character model and a motion clip, an LLM can make the character turn on cue with a few lines of code. It doesn’t have to spell out what the character looks like or how the joints move the body.</p>
  <p>Diffusion reuses knowledge too. A model can learn both what fabric looks like and how it moves on a person from a large collection of videos. That’s why comparing a few kilobytes of Blender script with tens of gigabytes of model weights tells us little about compression. The script describes one shot. The weights serve many. Given Blender, an asset library and a trained model, how much additional information would each approach need for a new shot?</p>
  <p>When we turn that description into images, a more complex scene can make a physical simulation much more expensive while barely changing the number of operations a dense DiT performs per sample. This assumes the same model, resolution, frame count, conditioning sequence length, sampler and number of steps for both shots.</p>
- <p>Take the same turn and swap a fitted T-shirt for a loose coat. We might change just one filename in the script. A cloth simulator has to work out how the hem deforms as it swings out, brushes against a leg and falls back. The DiT doesn’t run an extra forward pass each time the hem touches the leg. Of course, it might get the collision wrong.</p>
- <p>The DiT does roughly the same amount of work for a single sample of either shot. <strong>Does that make diffusion cheaper overall than simulation and rendering at the same level of visual quality and control?</strong> That comparison alone can’t tell us. Even if an LLM can write the entire program, there’s still the question of which computations to hand off to a specialized visual model.</p>
+ <p>Imagine tipping a box of blocks onto the floor. Going from ten blocks to a thousand might change just one number in the script. A rigid-body simulator still has to track where each block lands and which other blocks it hits. A DiT doesn’t take an extra denoising step for every collision. Of course, it might also merge two blocks into one.</p>
+ <p><strong>Does diffusion cost less overall than simulation and rendering at the same level of visual quality and control?</strong> The compute per sample can’t tell us that. Even if an LLM can write the entire program, there’s still the question of which computations to hand off to a specialized visual model.</p>
 
  <h3>3.2 CPUs and GPUs as a model for dividing the work</h3>
  <p>An LLM resembles the CPU in an early computer.</p>
@@ -579,12 +579,12 @@
  <p>Alongside the quality of the images a model can generate on its own, it’s worth asking what an agent can get it to change and how reliably it can make that change.</p>
 
  <h3>4.2 How explicit structure and generative priors complement each other</h3>
- <p><strong>What the agent specifies in its control signals determines what the generator still has to infer.</strong> Ideally, the agent could specify an action precisely without having to compute every consequence of that action in advance.</p>
- <p>One option is to let diffusion handle rendering. Given the geometry, materials and lighting for each frame, we can use path tracing to approximate a solution to the rendering equation[5]. Another approach would be to rasterize depth, surface normals and motion vectors, then pass those along with the materials and lighting to a diffusion model to produce the image. With few-step distillation and quantization, the model might serve as a neural shader.[12] If a cloth simulator supplies the geometry of the coat for each frame, it has already worked out how the hem moves.</p>
- <p>Another option is to let the generator predict some of the motion as well. For instance, the agent could supply just the character’s motion, the camera setup and a reference image of the coat, leaving the model to predict the motion of the hem.</p>
- <p>Say the director wants a two-second turn to take one second, with the character standing still for the remaining second. Double the playback speed and freeze the last frame, and the character stops right on cue. But the most interesting part is the very second we just froze. Once the character stops, how far does the hem keep swinging, and how long does it take to settle?</p>
- <p>That edit gives us a way to test whether the model adjusts the motion of the hem when the character turns faster. Any computational savings would have to be measured separately.</p>
- <p>How much latitude the model has depends on the purpose of the shot. Many versions of that motion could work for a shot of someone hurrying away. If the point is to show how a particular coat drapes, a single reference photo probably won’t do.</p>
+ <p><strong>What the agent specifies in its control signals determines what the generator still has to infer.</strong> For the same shot, diffusion could render motion that a simulator has already computed, or it could help predict how the scene responds to an action.</p>
+ <p>Given the geometry, materials and lighting for each frame, what’s left is rendering. We could use path tracing to approximate a solution to the rendering equation[5]. We could also rasterize depth, surface normals and motion vectors, then pass them along with the materials and lighting to a diffusion model to produce the image. With few-step distillation and quantization, the model might serve as a neural shader.[12]</p>
+ <p>Imagine filming a football hitting the net. If a simulator supplies the shape of the net in every frame, it has already determined where the net bulges and when it springs back.</p>
+ <p>If the agent supplies only the scene before the kick and the path of the ball, the model has to predict how the net moves.</p>
+ <p>Now aim for the bottom right corner instead of the top left. In the first setup, we have to simulate the net again. In the second, if the agent changes only the path of the ball, will the model adjust the motion of the net to match?</p>
+ <p>In an animation, anyone can spot the mistake if the ball goes in at the bottom right and the net bulges first at the top left. How many times the net ripples afterward is a detail we can leave open.</p>
 
  <h3>4.3 Perceptual Grounding and Perceptual Freedom</h3>
  <p>The task itself also shapes the division of labor. Even with the same tools, different kinds of content can have very different requirements for realism, control and acceptable error.</p>
