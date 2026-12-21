@@ -50,11 +50,19 @@
   var paired = A.length === B.length && A.every(function (el, i) { return el.tagName === B[i].tagName; });
   root.setAttribute('data-paired', paired ? 'yes' : 'no');
   if (paired) {
+    // In wide view, let list items, table rows and film captions share grid tracks.
+    var row = 1;
     A.forEach(function (el, i) {
-      el.style.setProperty('--r', i + 1);
-      el.style.setProperty('--ri', 2 * i + 1);
-      B[i].style.setProperty('--r', i + 1);
-      B[i].style.setProperty('--ri', 2 * i + 2);
+      var span = 1;
+      if (el.matches('ul, ol, .outline')) span = el.children.length;
+      if (el.matches('.table-wrap')) span = el.querySelector('table').rows.length;
+      if (el.matches('.post-film:not(.credit-first)')) span = 2;
+      [el, B[i]].forEach(function (block, column) {
+        block.style.setProperty('--r', row);
+        if (span > 1) block.style.setProperty('--rows', span);
+        block.style.setProperty('--ri', 2 * i + column + 1);
+      });
+      row += span;
     });
   } else if (window.console) {
     console.warn('[post] Chinese and English sections differ in structure (' + A.length + ' vs ' + B.length +
@@ -126,6 +134,38 @@
     en: Math.max(1, Math.round(enWords / 230))
   };
   var readEl = document.getElementById('read-time');
+
+  // Move the original SVG into the viewer so marker IDs and accessible labels stay unique.
+  Array.prototype.forEach.call(document.querySelectorAll('.voc-figure > svg'), function (svg) {
+    var dialog = document.createElement('dialog');
+    if (!dialog.showModal) return;
+    var english = svg.closest('.lang') === en;
+    var zoom = document.createElement('button');
+    zoom.type = 'button';
+    zoom.className = 'diagram-zoom';
+    zoom.setAttribute('aria-label', english ? 'Enlarge diagram' : '放大查看');
+    zoom.setAttribute('aria-haspopup', 'dialog');
+    zoom.style.aspectRatio = svg.viewBox.baseVal.width + ' / ' + svg.viewBox.baseVal.height;
+    svg.before(zoom);
+    zoom.appendChild(svg);
+
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = english ? 'Close ×' : '关闭 ×';
+    var viewport = document.createElement('div');
+    viewport.tabIndex = 0;
+    dialog.className = 'diagram-viewer';
+    dialog.setAttribute('aria-label', svg.querySelector('title').textContent);
+    dialog.append(close, viewport);
+    zoom.after(dialog);
+    zoom.addEventListener('click', function () {
+      viewport.appendChild(svg);
+      dialog.showModal();
+    });
+    close.addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', function () { zoom.appendChild(svg); });
+  });
 
   /* The index and the sticky navigation use the same chapter links. */
   var rail = document.getElementById('rail');
@@ -322,4 +362,25 @@
   window.addEventListener('resize', onScroll);
 
   setLang(root.getAttribute('data-lang') || 'zh', false);
+
+  // A shared URL can point into the translation hidden by the reader's language preference.
+  function followSectionLink(initial) {
+    var id = location.hash.slice(1);
+    if (!/^(cn|en)[0-9-]/.test(id)) return;
+    var target = document.getElementById(id);
+    if (!target) return;
+    if (!target.getClientRects().length) {
+      target = document.getElementById((id.slice(0, 2) === 'en' ? 'cn' : 'en') + id.slice(2));
+    } else if (!initial) return; // Let normal contents links scroll natively.
+    if (target) target.scrollIntoView({ behavior: initial ? 'instant' : 'auto' });
+  }
+  window.addEventListener('hashchange', function () { followSectionLink(false); });
+  // Web fonts can shift a late chapter by hundreds of pixels on first load.
+  var initialHash = location.hash;
+  if (initialHash) {
+    document.fonts.ready.then(function () {
+      if (location.hash === initialHash) followSectionLink(true);
+      root.style.removeProperty('scroll-behavior');
+    });
+  }
 })();

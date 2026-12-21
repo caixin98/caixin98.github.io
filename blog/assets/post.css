@@ -581,6 +581,10 @@ a:hover, a:focus-visible { color: var(--link-hover); }
 
 .lang:lang(en) h2 { text-wrap: balance; }
 
+/* Older links target the chapter title or a passage inside a merged chapter. */
+.lang h2 > span[id] { scroll-margin-top: calc(var(--nav-h) + 48px); }
+.lang > p[id], .lang > .post-film[id] { scroll-margin-top: calc(var(--nav-h) + 20px); }
+
 .lang h2.part {
   margin-top: 2.5em;
   border-top: 1px solid var(--rule);
@@ -664,6 +668,43 @@ html:not([data-lang='both']) .lang p.worked { margin-bottom: 0; padding-bottom: 
 .post-film figcaption { margin-top: 8px; text-align: center; }
 .post-film.credit-first figcaption { margin: 0 0 8px; }
 
+.voc-figure figcaption { margin-top: .75rem; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.diagram-zoom, .diagram-viewer button {
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font: 600 14px/1.5 var(--body);
+}
+.diagram-zoom {
+  display: block;
+  position: relative;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 36px;
+  cursor: zoom-in;
+}
+.diagram-zoom::after {
+  content: attr(aria-label) ' ↗';
+  position: absolute;
+  inset: calc(100% + 5px) 0 auto;
+}
+.diagram-zoom:hover { color: var(--link-hover); }
+.diagram-zoom svg { font-weight: 400; }
+.diagram-viewer {
+  width: min(96vw, 1360px);
+  max-width: 96vw;
+  max-height: 96dvh;
+  border: 1px solid var(--rule);
+  padding: 0 12px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.diagram-viewer::backdrop { background: rgb(9 11 17 / .7); }
+.diagram-viewer button { display: block; margin-left: auto; padding: 10px; cursor: pointer; }
+.diagram-viewer > div { overflow: auto; max-height: calc(96dvh - 58px); overscroll-behavior: contain; }
+.diagram-viewer svg { min-width: max(100%, 1140px); }
+html:has(.diagram-viewer[open]) { overflow: hidden; }
+
 /* Abstract heading: an unnumbered section opener */
 .lang h2.abstract-h { padding-top: 12px; font-size: 24px; }
 
@@ -721,8 +762,16 @@ html:not([data-draft]) .lang p.todo { display: none; }
 .eq { padding-block: 0.3em; text-align: center; scroll-margin-top: 38vh; }
 .eq math { font-size: 1.34em; }
 .eq .cost-label { display: inline-block; }
+.eq.info-gain, .eq.info-gain > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .55em .35em;
+}
+.eq.info-gain > span { flex-basis: 100%; }
 .eq mtext { font-family: var(--math); font-size: 0.9em; }
-.eq mtext:lang(zh) { font-family: var(--body); font-size: 0.8em; }
+.eq mtext:lang(zh):not([lang='en']) { font-family: var(--body); font-size: 0.8em; }
 
 .math {
   display: block;
@@ -794,6 +843,10 @@ a.cite {
 
 .table-wrap tr:last-child td { border-bottom: 0; }
 .table-wrap td:first-child { width: 42%; font-weight: 700; }
+.table-wrap .routing td:first-child { width: 31%; font-weight: inherit; }
+.routing th, .routing td { padding-inline: 12px; }
+.routing th { letter-spacing: .04em; text-transform: none; }
+.routing { min-width: 480px; }
 
 /* ---------- Paragraph references (draft aid) ---------- */
 [data-refs='on'] .lang > [data-ref]::before {
@@ -834,13 +887,30 @@ a.cite {
   }
 
   [data-lang='both'][data-paired='yes'] .lang { display: contents; }
-  [data-lang='both'][data-paired='yes'] .lang > * { grid-row: var(--r); font-size: 16px; }
+  [data-lang='both'][data-paired='yes'] .lang > * { grid-row: var(--r) / span var(--rows, 1); font-size: 16px; }
   [data-lang='both'][data-paired='yes'] #cn > * { grid-column: 1; }
   [data-lang='both'][data-paired='yes'] #en > * { grid-column: 2; }
   [data-lang='both'][data-paired='yes'] .lang h2 { font-size: 23px; padding-top: 52px; }
   [data-lang='both'][data-paired='yes'] .lang h3 { font-size: 17.5px; }
   [data-lang='both'][data-paired='yes'] #cn > * { line-height: 1.95; }
   [data-lang='both'][data-paired='yes'] #en > * { line-height: 1.75; }
+  [data-lang='both'][data-paired='yes'] :is(#cn, #en) > .outline { line-height: 1.55; }
+
+  @supports (grid-template-rows: subgrid) {
+    [data-lang='both'][data-paired='yes'] .lang > :is(ul, ol, .outline, .table-wrap),
+    [data-lang='both'][data-paired='yes'] .table-wrap :is(.table-scroll, table) {
+      display: grid;
+      grid-template-rows: subgrid;
+    }
+    [data-lang='both'][data-paired='yes'] .table-wrap :is(.table-scroll, table) {
+      grid-row: 1 / -1;
+    }
+    [data-lang='both'][data-paired='yes'] .table-wrap :is(thead, tbody) { display: contents; }
+    [data-lang='both'][data-paired='yes'] .table-wrap tr { display: grid; grid-template-columns: 42% 1fr; }
+    [data-lang='both'][data-paired='yes'] .table-wrap td:first-child { width: auto; }
+    [data-lang='both'][data-paired='yes'] .routing tr { grid-template-columns: 31% 34% 35%; }
+    [data-lang='both'][data-paired='yes'] .routing :is(th, td) { overflow-wrap: anywhere; }
+  }
 
   /* One shared number per pair, sitting on the centre rule. */
   [data-lang='both'][data-paired='yes'][data-refs='on'] #cn > [data-ref]::before {
@@ -878,14 +948,35 @@ a.cite {
   [data-lang='both'][data-paired='yes'] #en > [data-ref]::before { content: none; }
 }
 
-/* One player for both translations. */
+/* One player for both translations. The opening credit is identical. */
 [data-lang='both'][data-paired='yes'] #en > .post-film { display: none; }
+@media (max-width: 1099.98px) {
+  [data-lang='both'][data-paired='yes'] #en > .post-film:not(.credit-first) { display: block; }
+  [data-lang='both'][data-paired='yes'] #en > .post-film figcaption { margin-top: 0; }
+}
 @media (min-width: 1100px) {
   [data-lang='both'][data-paired='yes'] #cn > .post-film {
     grid-column: 1 / -1;
     width: min(100%, var(--measure));
     justify-self: center;
     background: var(--bg);
+  }
+  @supports (grid-template-rows: subgrid) {
+    [data-lang='both'][data-paired='yes'] #cn > .post-film:not(.credit-first) {
+      display: grid;
+      grid-template: subgrid / subgrid;
+      width: auto;
+      justify-self: stretch;
+    }
+    [data-lang='both'][data-paired='yes'] .post-film video {
+      grid-column: 1 / -1;
+      max-width: var(--measure);
+      justify-self: center;
+    }
+    [data-lang='both'][data-paired='yes'] #en > .post-film:not(.credit-first) {
+      display: block;
+      grid-row: calc(var(--r) + 1);
+    }
   }
   [data-lang='both'][data-paired='yes'][data-refs='on'] #cn > .post-film[data-ref]::before {
     left: auto;
